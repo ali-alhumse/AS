@@ -440,19 +440,17 @@ export async function renderGalleryScene({ app, nextSlide, endProject }) {
                 display: block;
             `;
 
-            // Preload image with error handling
-            const preloadImg = new Image();
-            preloadImg.src = item.image;
-            preloadImg.onload = () => {
+            // Use the visible image for loading and error handling to avoid a duplicate Image object.
+            img.onload = () => {
                 console.log(`Image ${index + 1} loaded successfully`);
                 // If image is too small, add some styling
-                if (preloadImg.width < 400 || preloadImg.height < 300) {
+                if (img.naturalWidth < 400 || img.naturalHeight < 300) {
                     img.style.border = '1px solid #eee';
                     img.style.padding = '10px';
                     img.style.backgroundColor = '#f9f9f9';
                 }
             };
-            preloadImg.onerror = () => {
+            img.onerror = () => {
                 console.error(`Failed to load image ${index + 1}: ${item.image}`);
                 imageContainer.innerHTML = `
                     <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ff69b4; padding: 20px; text-align: center;">

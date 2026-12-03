@@ -31,7 +31,7 @@ export function renderCakeScene({ app, nextSlide }) {
         const rect = canvas.getBoundingClientRect();
         logicalWidth = Math.max(1, rect.width);
         logicalHeight = Math.max(1, rect.height);
-        pixelRatio = window.devicePixelRatio || 1;
+        pixelRatio = Math.min(2, window.devicePixelRatio || 1);
         canvas.width = Math.round(logicalWidth * pixelRatio);
         canvas.height = Math.round(logicalHeight * pixelRatio);
         ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -185,9 +185,14 @@ export function renderCakeScene({ app, nextSlide }) {
 
     let cakeAnimationId = null;
     let lastFrameTime = 0;
+    let isVisible = !document.hidden;
 
     // Animation loop uses elapsed time so candle fade and glow are stable across refresh rates.
     function animateCake(timestamp) {
+        if (!isVisible) {
+            cakeAnimationId = null;
+            return;
+        }
         const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
         const frameScale = deltaMs / 16.67;
         lastFrameTime = timestamp;
@@ -233,6 +238,16 @@ export function renderCakeScene({ app, nextSlide }) {
 
         if (!prefersReducedMotion) cakeAnimationId = requestAnimationFrame(animateCake);
     }
+
+    function handleVisibilityChange() {
+        isVisible = !document.hidden;
+        if (isVisible && cakeAnimationId === null && !prefersReducedMotion) {
+            lastFrameTime = performance.now();
+            cakeAnimationId = requestAnimationFrame(animateCake);
+        }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Handle interaction - FIXED VERSION
     function handleInteraction(x, y) {
@@ -338,11 +353,13 @@ export function renderCakeScene({ app, nextSlide }) {
     nextButton.addEventListener('click', () => {
         if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
         nextSlide();
     });
 
     return () => {
         if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
 }

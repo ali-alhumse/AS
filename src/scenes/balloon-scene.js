@@ -22,7 +22,7 @@ export function renderBalloonScene({ app, nextSlide }) {
 
     let w = window.innerWidth,
         h = window.innerHeight,
-        ratio = window.devicePixelRatio || 1,
+        ratio = Math.min(2, window.devicePixelRatio || 1),
         ctx = canvas.getContext("2d"),
         hw = w / 2,
         hh = h / 2,
@@ -80,11 +80,12 @@ export function renderBalloonScene({ app, nextSlide }) {
     let lastFrameTime = 0;
     let completionTimeout = null;
     let isActive = true;
+    let isVisible = !document.hidden;
 
     function resizeCanvas() {
         w = window.innerWidth;
         h = window.innerHeight;
-        ratio = window.devicePixelRatio || 1;
+        ratio = Math.min(2, window.devicePixelRatio || 1);
         canvas.width = Math.round(w * ratio);
         canvas.height = Math.round(h * ratio);
         canvas.style.width = "100%";
@@ -407,7 +408,10 @@ export function renderBalloonScene({ app, nextSlide }) {
     let hasCompletedOnce = false;
 
     function anim(timestamp) {
-        if (!isActive) return;
+        if (!isActive || !isVisible) {
+            animationId = null;
+            return;
+        }
         const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : FRAME_MS;
         lastFrameTime = timestamp;
         animationId = window.requestAnimationFrame(anim);
@@ -443,6 +447,16 @@ export function renderBalloonScene({ app, nextSlide }) {
             cancelAnimationFrame(animationId);
         }
     }
+
+    function handleVisibilityChange() {
+        isVisible = !document.hidden;
+        if (isVisible && isActive && animationId === null) {
+            lastFrameTime = performance.now();
+            animationId = requestAnimationFrame(anim);
+        }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // تهيئة الحروف
     for (let i = 0; i < opts.strings.length; ++i) {
@@ -498,6 +512,7 @@ export function renderBalloonScene({ app, nextSlide }) {
         if (animationId) cancelAnimationFrame(animationId);
         if (completionTimeout) clearTimeout(completionTimeout);
         window.removeEventListener("resize", handleResize);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
     }
 
     document.getElementById("skipBalloon").addEventListener("click", () => {

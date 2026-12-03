@@ -26,12 +26,12 @@ export function renderHeartScene({ app, nextSlide }) {
     // ضبط حجم الكانفاس
     let viewportWidth = window.innerWidth;
     let viewportHeight = window.innerHeight;
-    let ratio = window.devicePixelRatio || 1;
+    let ratio = Math.min(2, window.devicePixelRatio || 1);
 
     function resizeCanvas() {
         viewportWidth = window.innerWidth;
         viewportHeight = window.innerHeight;
-        ratio = window.devicePixelRatio || 1;
+        ratio = Math.min(2, window.devicePixelRatio || 1);
         canvas.width = Math.round(viewportWidth * ratio);
         canvas.height = Math.round(viewportHeight * ratio);
         canvas.style.width = "100%";
@@ -61,7 +61,10 @@ export function renderHeartScene({ app, nextSlide }) {
 
     // إنشاء جسيمات القلب
     const particles = [];
-    const particleCount = 600;
+    const particleCount = Math.min(
+        600,
+        Math.max(260, Math.round((viewportWidth * viewportHeight) / 1000))
+    );
 
     for (let i = 0; i < particleCount; i++) {
         const t = Math.random() * Math.PI * 2;
@@ -113,9 +116,13 @@ export function renderHeartScene({ app, nextSlide }) {
     let glowPhase = 0;
     let lastFrameTime = 0;
     let isActive = true;
+    let isVisible = !document.hidden;
 
     function animate(timestamp) {
-        if (!isActive) return;
+        if (!isActive || !isVisible) {
+            animationId = null;
+            return;
+        }
         const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
         const frameScale = deltaMs / 16.67;
         lastFrameTime = timestamp;
@@ -163,26 +170,22 @@ export function renderHeartScene({ app, nextSlide }) {
             const pulse = Math.sin(time + particle.timeOffset) * 0.5 + 0.5;
             const currentSize = particle.size * (0.8 + pulse * 0.2);
 
-            // رسم الجسيم مع توهج
-            const gradient = ctx.createRadialGradient(
-                particle.x, particle.y, 0,
-                particle.x, particle.y, currentSize * 2
-            );
-            gradient.addColorStop(0, particle.color);
-            gradient.addColorStop(0.7, particle.color.replace(')', ', 0.6)').replace('hsl', 'hsla'));
-            gradient.addColorStop(1, 'transparent');
-
+            // رسم هالة خفيفة دون إنشاء تدرج جديد لكل جسيم في كل إطار.
             ctx.beginPath();
-            ctx.arc(particle.x, particle.y, currentSize, 0, Math.PI * 2);
-            ctx.fillStyle = gradient;
+            ctx.arc(particle.x, particle.y, currentSize * 2, 0, Math.PI * 2);
+            ctx.globalAlpha = 0.18;
+            ctx.fillStyle = particle.color;
             ctx.fill();
 
             // نقطة مركزية ساطعة
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, currentSize * 0.4, 0, Math.PI * 2);
+            ctx.globalAlpha = 1;
             ctx.fillStyle = '#ffffff';
             ctx.fill();
         });
+
+        ctx.globalAlpha = 1;
 
         drawLetterA();
 
@@ -191,6 +194,16 @@ export function renderHeartScene({ app, nextSlide }) {
             drawConnections();
         }
     }
+
+    function handleVisibilityChange() {
+        isVisible = !document.hidden;
+        if (isVisible && isActive && !prefersReducedMotion && animationId === null) {
+            lastFrameTime = performance.now();
+            animationId = requestAnimationFrame(animate);
+        }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     function drawLetterA() {
         ctx.save();
@@ -256,6 +269,7 @@ export function renderHeartScene({ app, nextSlide }) {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
         nextSlide();
     });
 
@@ -263,5 +277,6 @@ export function renderHeartScene({ app, nextSlide }) {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
 }
