@@ -1,6 +1,5 @@
 import { STORAGE_KEY } from '../data/constants.js';
 import { SceneManager } from '../core/scene-manager.js';
-import { renderStartScene } from '../scenes/start-scene.js';
 import { renderBalloonScene } from '../scenes/balloon-scene.js';
 import { renderHeartScene } from '../scenes/heart-scene.js';
 import { renderCardsScene } from '../scenes/cards-scene.js';
@@ -12,7 +11,6 @@ import { installRoundRectPolyfill } from '../utils/canvas.js';
 const app = document.getElementById('app');
 installRoundRectPolyfill();
 window.addEventListener('birthday:finish', endProject);
-let startCleanup = null;
 let exitCleanup = null;
 
 const sceneRenderers = [
@@ -32,21 +30,8 @@ const sceneManager = new SceneManager({
   })),
 });
 
-function startProject() {
-  startCleanup?.();
-  startCleanup = renderStartScene({
-    app,
-    onReady: () => {
-      startCleanup = null;
-      sceneManager.start(0);
-    },
-  });
-}
-
 function endProject() {
   localStorage.setItem(STORAGE_KEY, 'true');
-  startCleanup?.();
-  startCleanup = null;
   sceneManager.stopCurrent();
   exitCleanup?.();
   exitCleanup = renderExitScene({ app, onReplay: () => {
@@ -55,8 +40,5 @@ function endProject() {
   }});
 }
 
-if (localStorage.getItem(STORAGE_KEY)) {
-  endProject();
-} else {
-  startProject();
-}
+// Test branch: open the experience directly without waiting for the countdown.
+sceneManager.start(0);
