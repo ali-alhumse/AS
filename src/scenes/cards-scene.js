@@ -37,7 +37,9 @@ export async function renderCardsScene({ app, nextSlide }) {
     `;
 
     /* ===== Inject CSS ===== */
+    document.getElementById("cards-scene-style")?.remove();
     const style = document.createElement("style");
+    style.id = "cards-scene-style";
     style.textContent = `
       /* تأثيرات خلفية وتحريك */
       .romantic-slide-container {
@@ -219,10 +221,10 @@ export async function renderCardsScene({ app, nextSlide }) {
     const cardsEls = document.querySelectorAll(".romantic-card");
     let currentCard = 0;
 
-    document.querySelectorAll("button[data-action]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
+    const actionButtons = [...document.querySelectorAll("button[data-action]")];
+    const handleCardAction = (e) => {
         e.stopPropagation();
-        const index = Number(btn.dataset.action);
+        const index = Number(e.currentTarget.dataset.action);
 
         if (index === 0) {
           // تبديل من البطاقة الأولى إلى الثانية
@@ -241,7 +243,10 @@ export async function renderCardsScene({ app, nextSlide }) {
           // التأكد من أن nextSlideCallback موجودة ويمكن استدعاؤها
           nextSlide();
         }
-      });
+    };
+
+    actionButtons.forEach((button) => {
+      button.addEventListener("click", handleCardAction);
     });
 
     /* ===== Floating Background ===== */
@@ -255,7 +260,14 @@ export async function renderCardsScene({ app, nextSlide }) {
       layer.appendChild(dot);
     }
 
+    return () => {
+      actionButtons.forEach((button) => {
+        button.removeEventListener("click", handleCardAction);
+      });
+      style.remove();
+    };
   } catch (err) {
     console.error("Romantic slide failed:", err);
+    return () => {};
   }
 }

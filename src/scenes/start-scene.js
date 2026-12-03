@@ -1,5 +1,8 @@
 export function renderStartScene({ app, onReady }) {
   const TARGET = new Date(2026, 11, 30, 0, 0, 0, 0); // des 30, 2026 midnight
+  let timer = null;
+  let startButton = null;
+  let isActive = true;
 
   function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -81,18 +84,35 @@ export function renderStartScene({ app, onReady }) {
     document.head.appendChild(st);
   }
 
-  let timer = setInterval(() => {
+  function stopTimer() {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function handleReady() {
+    if (!isActive) return;
+    cleanup();
+    onReady();
+  }
+
+  function showStartButton() {
+    // Time is up — show start button, hide countdown
+    stopTimer();
+    document.getElementById('countdownWrap').style.display = 'none';
+    startButton = document.getElementById('startBtn');
+    if (startButton) {
+      startButton.style.display = 'block';
+      startButton.addEventListener('click', handleReady);
+    }
+  }
+
+  function updateCountdown() {
     const cd = getCountdown();
 
     if (!cd) {
-      // Time is up — show start button, hide countdown
-      clearInterval(timer);
-      document.getElementById('countdownWrap').style.display = 'none';
-      const btn = document.getElementById('startBtn');
-      if (btn) {
-        btn.style.display = 'block';
-        btn.onclick = () => { onReady(); };
-      }
+      showStartButton();
       return;
     }
 
@@ -104,22 +124,22 @@ export function renderStartScene({ app, onReady }) {
     if (h) h.textContent = cd.h;
     if (m) m.textContent = cd.m;
     if (s) s.textContent = cd.s;
+  }
 
-  }, 1000);
+  timer = setInterval(updateCountdown, 1000);
 
   // run once immediately to populate values
-  const cd = getCountdown();
-  if (!cd) {
-    document.getElementById('countdownWrap').style.display = 'none';
-    const btn = document.getElementById('startBtn');
-    if (btn) {
-      btn.style.display = 'block';
-      btn.onclick = () => { onReady(); };
+  updateCountdown();
+
+  function cleanup() {
+    if (!isActive) return;
+    isActive = false;
+    stopTimer();
+    if (startButton) {
+      startButton.removeEventListener('click', handleReady);
+      startButton = null;
     }
-  } else {
-    document.getElementById('daysBox').textContent = cd.days;
-    document.getElementById('ckH').textContent = cd.h;
-    document.getElementById('ckM').textContent = cd.m;
-    document.getElementById('ckS').textContent = cd.s;
   }
+
+  return cleanup;
 }

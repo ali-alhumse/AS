@@ -12,6 +12,7 @@ import { installRoundRectPolyfill } from '../utils/canvas.js';
 const app = document.getElementById('app');
 installRoundRectPolyfill();
 window.addEventListener('birthday:finish', endProject);
+let startCleanup = null;
 
 const sceneRenderers = [
   renderBalloonScene,
@@ -31,11 +32,20 @@ const sceneManager = new SceneManager({
 });
 
 function startProject() {
-  renderStartScene({ app, onReady: () => sceneManager.start(0) });
+  startCleanup?.();
+  startCleanup = renderStartScene({
+    app,
+    onReady: () => {
+      startCleanup = null;
+      sceneManager.start(0);
+    },
+  });
 }
 
 function endProject() {
   localStorage.setItem(STORAGE_KEY, 'true');
+  startCleanup?.();
+  startCleanup = null;
   sceneManager.stopCurrent();
   renderExitScene({ app, onReplay: () => {
     localStorage.removeItem(STORAGE_KEY);
