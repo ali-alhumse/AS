@@ -1,5 +1,14 @@
 export function renderStartScene({ app, onReady }) {
-  const TARGET = new Date(2026, 11, 30, 0, 0, 0, 0); // des 30, 2026 midnight
+  const SYRIA_TIME_ZONE = 'Asia/Damascus';
+  const SYRIA_UTC_OFFSET_HOURS = 3;
+  // 00:00 on 30 Dec 2026 in Damascus is 21:00 UTC on 29 Dec 2026.
+  const TARGET = new Date('2026-12-29T21:00:00.000Z');
+  const syriaDateFormatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: SYRIA_TIME_ZONE,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  });
   let timer = null;
   let startButton = null;
   let isActive = true;
@@ -11,16 +20,29 @@ export function renderStartScene({ app, onReady }) {
     const diff = TARGET - now;
     if (diff <= 0) return null;
 
-    // Days remaining
-    const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const targetMidnight = new Date(2026, 11, 30, 0, 0, 0, 0);
+    const syriaParts = Object.fromEntries(
+      syriaDateFormatter.formatToParts(now)
+        .filter(({ type }) => type !== 'literal')
+        .map(({ type, value }) => [type, Number(value)])
+    );
+
+    // Days remaining, calculated from the calendar date in Damascus.
+    const nowMidnight = Date.UTC(syriaParts.year, syriaParts.month - 1, syriaParts.day);
+    const targetMidnight = Date.UTC(2026, 11, 30);
     const daysLeft = Math.ceil((targetMidnight - nowMidnight) / 86400000);
 
-    // Time left until end of today (or until target on last day)
-    const isLastDay = now.getDate() === 30 && now.getMonth() === 11 && now.getFullYear() === 2026;
+    // Time left until the next Damascus midnight (or the target on the last day).
+    const isLastDay = syriaParts.year === 2026
+      && syriaParts.month === 12
+      && syriaParts.day === 30;
     const endOfPeriod = isLastDay
       ? TARGET
-      : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+      : new Date(Date.UTC(
+        syriaParts.year,
+        syriaParts.month - 1,
+        syriaParts.day + 1,
+        -SYRIA_UTC_OFFSET_HOURS
+      ));
 
     const s = Math.floor((endOfPeriod - now) / 1000);
     return {
