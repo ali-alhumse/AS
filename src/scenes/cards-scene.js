@@ -1,9 +1,11 @@
-export async function renderCardsScene({ app, nextSlide }) {
+export async function renderCardsScene({ app, nextSlide, isCurrent = () => true }) {
   try {
     /* ===== Load JSON ===== */
     const res = await fetch("src/data/cards.json");
     const data = await res.json();
     const cards = data.cards;
+
+    if (!isCurrent()) return () => {};
 
     /* ===== Inject HTML ===== */
     app.innerHTML = `

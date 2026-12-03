@@ -4,6 +4,7 @@ export class SceneManager {
     this.scenes = scenes;
     this.currentIndex = -1;
     this.currentCleanup = null;
+    this.transitionId = 0;
   }
 
   async start(index = 0) {
@@ -12,10 +13,22 @@ export class SceneManager {
 
   async goTo(index) {
     this.stopCurrent();
+    const transitionId = ++this.transitionId;
     this.currentIndex = index;
     const scene = this.scenes[index];
     if (!scene) return false;
-    this.currentCleanup = await scene({ app: this.app, manager: this });
+    const cleanup = await scene({
+      app: this.app,
+      manager: this,
+      isCurrent: () => transitionId === this.transitionId,
+    });
+
+    if (transitionId !== this.transitionId) {
+      if (typeof cleanup === 'function') cleanup();
+      return false;
+    }
+
+    this.currentCleanup = cleanup;
     return true;
   }
 
@@ -24,6 +37,7 @@ export class SceneManager {
   }
 
   stopCurrent() {
+    this.transitionId += 1;
     if (typeof this.currentCleanup === 'function') this.currentCleanup();
     this.currentCleanup = null;
   }

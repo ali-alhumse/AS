@@ -1,4 +1,4 @@
-export async function renderExitScene({ app, onReplay }) {
+export function renderExitScene({ app, onReplay }) {
     console.log("Exit screen loaded");
 
     app.innerHTML = `
@@ -289,9 +289,19 @@ export async function renderExitScene({ app, onReplay }) {
                         this.ctx = this.canvas.getContext('2d');
                         this.hearts = [];
                         this.rafId = null;
+                        this.isActive = true;
+                        this.isVisible = !document.hidden;
+                        this.handleResize = () => this.resizeCanvas();
+                        this.handleVisibilityChange = () => {
+                            this.isVisible = !document.hidden;
+                            if (this.isVisible && this.isActive && this.rafId === null) {
+                                this.startAnimation();
+                            }
+                        };
 
                         this.resizeCanvas();
-                        window.addEventListener('resize', () => this.resizeCanvas());
+                        window.addEventListener('resize', this.handleResize);
+                        document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
                         this.startAnimation();
                     }
@@ -391,22 +401,34 @@ export async function renderExitScene({ app, onReplay }) {
                     }
 
                     animate() {
+                        if (!this.isActive || !this.isVisible) {
+                            this.rafId = null;
+                            return;
+                        }
                         this.updateHearts();
                         this.render();
                         this.rafId = requestAnimationFrame(() => this.animate());
                     }
 
                     startAnimation() {
-                        if (!this.rafId) {
+                        if (this.isActive && this.isVisible && !this.rafId) {
                             this.animate();
                         }
                     }
 
                     stopAnimation() {
-                        if (this.rafId) {
+                        if (this.rafId !== null) {
                             cancelAnimationFrame(this.rafId);
                             this.rafId = null;
                         }
+                    }
+
+                    cleanup() {
+                        this.isActive = false;
+                        this.stopAnimation();
+                        window.removeEventListener('resize', this.handleResize);
+                        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+                        this.hearts = [];
                     }
                 }
 
@@ -415,6 +437,7 @@ class MessageRenderer {
     constructor(containerId) {
         this.container = document.getElementById(containerId);
         this.messages = [];
+        this.isActive = true;
     }
 
     async loadMessages() {
@@ -424,8 +447,10 @@ class MessageRenderer {
                 throw new Error('Failed to load messages.json');
             }
             this.messages = await response.json();
+            if (!this.isActive) return;
             this.renderMessages();
         } catch (error) {
+            if (!this.isActive) return;
             console.error('Error loading messages:', error);
             // Fallback messages if JSON fails
             this.messages = [
@@ -437,6 +462,10 @@ class MessageRenderer {
             ];
             this.renderMessages();
         }
+    }
+
+    cleanup() {
+        this.isActive = false;
     }
 
 
@@ -466,15 +495,32 @@ const heartBackground = new HeartBackground();
 const messageRenderer = new MessageRenderer('messagesContainer');
 messageRenderer.loadMessages();
 
-// Buttons
-document.getElementById('replayBtn').addEventListener('click', () => {
-    onReplay();
-});
+let isActive = true;
+const cleanup = () => {
+    if (!isActive) return;
+    isActive = false;
+    messageRenderer.cleanup();
+    heartBackground.cleanup();
+    replayButton.removeEventListener('click', handleReplay);
+    exitButton.removeEventListener('click', handleExit);
+};
 
-document.getElementById('exitBtn').addEventListener('click', () => {
+// Buttons
+const replayButton = document.getElementById('replayBtn');
+const exitButton = document.getElementById('exitBtn');
+const handleReplay = () => {
+    cleanup();
+    onReplay();
+};
+
+const handleExit = () => {
     document.body.style.opacity = '0';
     document.body.style.transition = 'opacity 1s';
-    heartBackground.stopAnimation();
-});
+    cleanup();
+};
 
+replayButton.addEventListener('click', handleReplay);
+exitButton.addEventListener('click', handleExit);
+
+return cleanup;
 }

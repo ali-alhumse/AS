@@ -1,4 +1,4 @@
-export async function renderGalleryScene({ app, nextSlide, endProject }) {
+export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent = () => true }) {
     console.log("Gallery slide loaded");
 
     // First show loading screen
@@ -45,6 +45,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject }) {
                 }
             ];
         }
+
+        if (!isCurrent()) return () => {};
 
         // Now render the gallery
         app.innerHTML = `

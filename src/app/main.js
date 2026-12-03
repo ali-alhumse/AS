@@ -13,6 +13,7 @@ const app = document.getElementById('app');
 installRoundRectPolyfill();
 window.addEventListener('birthday:finish', endProject);
 let startCleanup = null;
+let exitCleanup = null;
 
 const sceneRenderers = [
   renderBalloonScene,
@@ -47,7 +48,8 @@ function endProject() {
   startCleanup?.();
   startCleanup = null;
   sceneManager.stopCurrent();
-  renderExitScene({ app, onReplay: () => {
+  exitCleanup?.();
+  exitCleanup = renderExitScene({ app, onReplay: () => {
     localStorage.removeItem(STORAGE_KEY);
     window.location.reload();
   }});
