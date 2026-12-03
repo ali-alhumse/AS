@@ -20,6 +20,7 @@ export function renderCakeScene({ app, nextSlide }) {
 
     const canvas = document.getElementById('cakeCanvas');
     const ctx = canvas.getContext('2d');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Set canvas size to be responsive
     let logicalWidth = 1;
@@ -182,11 +183,15 @@ export function renderCakeScene({ app, nextSlide }) {
         }
     }
 
-    let cakeAnimationId;
+    let cakeAnimationId = null;
+    let lastFrameTime = 0;
 
-    // Animation loop
-    function animateCake() {
-        time += 0.016;
+    // Animation loop uses elapsed time so candle fade and glow are stable across refresh rates.
+    function animateCake(timestamp) {
+        const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
+        const frameScale = deltaMs / 16.67;
+        lastFrameTime = timestamp;
+        time += deltaMs / 1000;
 
         // Clear canvas
         ctx.clearRect(0, 0, logicalWidth, logicalHeight);
@@ -204,7 +209,7 @@ export function renderCakeScene({ app, nextSlide }) {
         // Animate message
         if (allCandlesOut) {
             if (messageOpacity < 1) {
-                messageOpacity += 0.015;
+                messageOpacity += 0.015 * frameScale;
                 messageGlow = Math.sin(time * 2) * 0.5 + 0.5;
             } else {
                 messageGlow = Math.sin(time * 2) * 0.5 + 0.5;
@@ -221,12 +226,12 @@ export function renderCakeScene({ app, nextSlide }) {
         // Fade out candles
         candles.forEach(candle => {
             if (!candle.lit && candle.opacity > 0) {
-                candle.opacity -= 0.02;
+                candle.opacity -= 0.02 * frameScale;
                 if (candle.opacity < 0) candle.opacity = 0;
             }
         });
 
-        cakeAnimationId = requestAnimationFrame(animateCake);
+        if (!prefersReducedMotion) cakeAnimationId = requestAnimationFrame(animateCake);
     }
 
     // Handle interaction - FIXED VERSION
@@ -246,6 +251,13 @@ export function renderCakeScene({ app, nextSlide }) {
                 console.log("🔥 Candle blown!");
             }
         });
+
+        if (prefersReducedMotion && candles.every(candle => !candle.lit)) {
+            allCandlesOut = true;
+            messageOpacity = 1;
+            const nextButton = document.getElementById('nextFromCake');
+            if (nextButton) nextButton.style.display = 'flex';
+        }
     }
 
     // Mouse/touch events - FIXED
@@ -302,8 +314,8 @@ export function renderCakeScene({ app, nextSlide }) {
         canvas.style.cursor = isOverCandle ? 'pointer' : 'default';
     });
 
-    // Start animation
-    animateCake();
+    // Start animation; reduced-motion users receive a stable frame without a continuous loop.
+    animateCake(performance.now());
 
     // Add roundRect method if not exists
     if (!CanvasRenderingContext2D.prototype.roundRect) {
@@ -324,13 +336,13 @@ export function renderCakeScene({ app, nextSlide }) {
     // Next button event listener
     const nextButton = document.getElementById('nextFromCake');
     nextButton.addEventListener('click', () => {
-        cancelAnimationFrame(cakeAnimationId);
+        if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
         nextSlide();
     });
 
     return () => {
-        cancelAnimationFrame(cakeAnimationId);
+        if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
     };
 }

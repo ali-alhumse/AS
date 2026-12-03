@@ -76,6 +76,11 @@ export function renderBalloonScene({ app, nextSlide }) {
     TauQuarter = Tau / 4,
     letters = [];
 
+    const FRAME_MS = 1000 / 60;
+    let lastFrameTime = 0;
+    let completionTimeout = null;
+    let isActive = true;
+
     function resizeCanvas() {
         w = window.innerWidth;
         h = window.innerHeight;
@@ -125,16 +130,17 @@ export function renderBalloonScene({ app, nextSlide }) {
         this.prevPoints = [[0, hh, 0]];
     };
 
-    Letter.prototype.step = function () {
+    Letter.prototype.step = function (deltaMs = FRAME_MS) {
+        const frameScale = Math.min(2, Math.max(0.5, deltaMs / FRAME_MS));
         if (this.phase === "firework") {
             if (!this.spawned) {
-                ++this.tick;
+                this.tick += frameScale;
                 if (this.tick >= this.spawningTime) {
                     this.tick = 0;
                     this.spawned = true;
                 }
             } else {
-                ++this.tick;
+                this.tick += frameScale;
 
                 var linearProportion = this.tick / this.reachTime,
                     armonicProportion = Math.sin(linearProportion * TauQuarter),
@@ -205,10 +211,10 @@ export function renderBalloonScene({ app, nextSlide }) {
                 }
             }
         } else if (this.phase === "contemplate") {
-            ++this.tick;
+            this.tick += frameScale;
 
             if (this.circleCreating) {
-                ++this.tick2;
+                this.tick2 += frameScale;
                 var proportion = this.tick2 / this.circleCompleteTime,
                     armonic = -Math.cos(proportion * Math.PI) / 2 + 0.5;
 
@@ -229,7 +235,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                 ctx.fillStyle = this.lightColor.replace("light", 70);
                 ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
 
-                ++this.tick2;
+                this.tick2 += frameScale;
                 var proportion = this.tick2 / this.circleFadeTime,
                     armonic = -Math.cos(proportion * Math.PI) / 2 + 0.5;
 
@@ -247,7 +253,7 @@ export function renderBalloonScene({ app, nextSlide }) {
             }
 
             for (var i = 0; i < this.shards.length; ++i) {
-                this.shards[i].step();
+                this.shards[i].step(deltaMs);
 
                 if (!this.shards[i].alive) {
                     this.shards.splice(i, 1);
@@ -280,7 +286,7 @@ export function renderBalloonScene({ app, nextSlide }) {
             ctx.strokeStyle = this.lightColor.replace("light", 80);
 
             if (this.spawning) {
-                ++this.tick;
+                this.tick += frameScale;
                 ctx.fillStyle = this.lightColor.replace("light", 70);
                 ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
 
@@ -290,7 +296,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                     this.inflating = true;
                 }
             } else if (this.inflating) {
-                ++this.tick;
+                this.tick += frameScale;
 
                 var proportion = this.tick / this.inflateTime,
                     x = (this.cx = this.x),
@@ -355,9 +361,11 @@ export function renderBalloonScene({ app, nextSlide }) {
         opts.fireworkShardBaseSize + opts.fireworkShardAddedSize * Math.random();
     }
 
-    Shard.prototype.step = function () {
-        this.x += this.vx;
-        this.y += this.vy += opts.gravity;
+    Shard.prototype.step = function (deltaMs = FRAME_MS) {
+        const frameScale = Math.min(2, Math.max(0.5, deltaMs / FRAME_MS));
+        this.x += this.vx * frameScale;
+        this.vy += opts.gravity * frameScale;
+        this.y += this.vy * frameScale;
 
         if (this.prevPoints.length > opts.fireworkShardPrevPoints)
             this.prevPoints.shift();
@@ -398,7 +406,10 @@ export function renderBalloonScene({ app, nextSlide }) {
     let animationId;
     let hasCompletedOnce = false;
 
-    function anim() {
+    function anim(timestamp) {
+        if (!isActive) return;
+        const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : FRAME_MS;
+        lastFrameTime = timestamp;
         animationId = window.requestAnimationFrame(anim);
 
         ctx.fillStyle = "#111";
@@ -408,7 +419,7 @@ export function renderBalloonScene({ app, nextSlide }) {
 
         var done = true;
         for (var l = 0; l < letters.length; ++l) {
-            letters[l].step();
+            letters[l].step(deltaMs);
             if (letters[l].phase !== "done") done = false;
         }
 
@@ -419,9 +430,9 @@ export function renderBalloonScene({ app, nextSlide }) {
             hasCompletedOnce = true;
 
             // انتظر 2 ثانية ثم انتقل للشريحة التالية
-            setTimeout(() => {
-                cancelAnimationFrame(animationId);
-                window.removeEventListener('resize', handleResize);
+            completionTimeout = setTimeout(() => {
+                if (!isActive) return;
+                cleanup();
                 nextSlide();
             }, 2000);
         }
@@ -453,7 +464,7 @@ export function renderBalloonScene({ app, nextSlide }) {
     resizeCanvas();
 
     // بدء الرسوم المتحركة
-    anim();
+    anim(performance.now());
 
     // دالة handleResize للتعامل مع تغيير حجم النافذة
     function handleResize() {
@@ -481,14 +492,18 @@ export function renderBalloonScene({ app, nextSlide }) {
     window.addEventListener("resize", handleResize);
 
     // زر التخطي
-    document.getElementById("skipBalloon").addEventListener("click", () => {
-        cancelAnimationFrame(animationId);
+    function cleanup() {
+        if (!isActive) return;
+        isActive = false;
+        if (animationId) cancelAnimationFrame(animationId);
+        if (completionTimeout) clearTimeout(completionTimeout);
         window.removeEventListener("resize", handleResize);
+    }
+
+    document.getElementById("skipBalloon").addEventListener("click", () => {
+        cleanup();
         nextSlide();
     });
 
-    return () => {
-        cancelAnimationFrame(animationId);
-        window.removeEventListener("resize", handleResize);
-    };
+    return cleanup;
 }

@@ -21,6 +21,7 @@ export function renderHeartScene({ app, nextSlide }) {
 
     const canvas = document.getElementById('heartCanvas');
     const ctx = canvas.getContext('2d');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ضبط حجم الكانفاس
     let viewportWidth = window.innerWidth;
@@ -107,24 +108,30 @@ export function renderHeartScene({ app, nextSlide }) {
         isInteracting = false;
     });
 
-    let animationId;
+    let animationId = null;
     let time = 0;
     let glowPhase = 0;
+    let lastFrameTime = 0;
+    let isActive = true;
 
-    function animate() {
-        animationId = requestAnimationFrame(animate);
+    function animate(timestamp) {
+        if (!isActive) return;
+        const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
+        const frameScale = deltaMs / 16.67;
+        lastFrameTime = timestamp;
+        if (!prefersReducedMotion) animationId = requestAnimationFrame(animate);
 
         // مسح الشاشة بخلفية شفافة
         ctx.fillStyle = 'rgba(26, 10, 31, 0.08)';
         ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
-        time += 0.01;
-        glowPhase += 0.03;
+        time += 0.01 * frameScale;
+        glowPhase += 0.03 * frameScale;
 
         // تحديث ورسم الجسيمات
         particles.forEach(particle => {
             // حركة مدارية حول نقطة القلب الأصلية
-            particle.angle += particle.speed;
+            particle.angle += particle.speed * frameScale;
 
             // حساب الموضع المستهدف مع حركة مدارية
             const orbitX = Math.cos(particle.angle + particle.timeOffset) * particle.orbitRadius;
@@ -241,18 +248,20 @@ export function renderHeartScene({ app, nextSlide }) {
         }
     }
 
-    // بدء الرسوم المتحركة
-    animate();
+    // بدء الرسوم المتحركة؛ في وضع تقليل الحركة نرسم إطارًا ثابتًا فقط.
+    animate(performance.now());
 
     // زر الانتقال
     document.getElementById('nextFromHeart').addEventListener('click', () => {
-        cancelAnimationFrame(animationId);
+        isActive = false;
+        if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
         nextSlide();
     });
 
     return () => {
-        cancelAnimationFrame(animationId);
+        isActive = false;
+        if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
     };
 }
