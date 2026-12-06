@@ -140,7 +140,7 @@ export function renderExitScene({ app, onReplay }) {
                     gap: 2rem;
                     padding: 1rem 0 2rem;
                     margin-top: auto;
-                    //background: linear-gradient(to top, rgba(26, 10, 30, 0.9), transparent);
+                    /* background: linear-gradient(to top, rgba(26, 10, 30, 0.9), transparent); */
                     padding-top: 1rem;
                 }
 
@@ -268,10 +268,10 @@ export function renderExitScene({ app, onReplay }) {
 
 
                 <div class="controls">
-                    <button class="btn" id="replayBtn">
+                    <button class="btn" id="replayBtn" type="button" aria-label="إعادة مشاهدة التجربة">
                     <i class="fas fa-redo"></i> Watch Again
                     </button>
-                    <button class="btn" id="exitBtn">
+                    <button class="btn" id="exitBtn" type="button" aria-label="إغلاق شاشة النهاية">
                     <i class="fas fa-times"></i> Close
                     </button>
                 </div>

@@ -54,49 +54,35 @@ export function renderStartScene({ app, onReady }) {
   }
 
   app.innerHTML = `
-    <div class="start-slide">
+    <section class="start-slide" aria-labelledby="startTitle">
       <div class="start-bg"></div>
       <div class="start-card">
-        <h1 class="start-title">Birthday Surprise</h1>
+        <p class="start-kicker">A little celebration is waiting</p>
+        <h1 class="start-title" id="startTitle">Birthday Surprise</h1>
 
-        <div id="countdownWrap">
-          <div id="daysBox" style="
-            font-weight: 900;
-            line-height: 1;
-            background: linear-gradient(160deg, #f0d080, #c8a84b);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            text-align: center;
-          ">17</div>
-          <div class="countdown-label" style="text-align:center; color:rgba(255,255,255,0.6); letter-spacing:3px; margin-bottom:20px;">
+        <div id="countdownWrap" aria-live="polite" aria-atomic="true">
+          <div id="daysBox" class="countdown-days">--</div>
+          <div class="countdown-label">
             يوماً متبقياً
           </div>
-          <div id="clockBox" style="
-            display: flex;
-            gap: 6px;
-            justify-content: center;
-            align-items: center;
-            font-weight: 900;
-            color: white;
-          ">
+          <div id="clockBox" class="countdown-clock" aria-label="الوقت المتبقي">
             <span id="ckH">00</span>
-            <span style="opacity:0.4; animation: blink 1s infinite;">:</span>
+            <span class="countdown-separator" aria-hidden="true">:</span>
             <span id="ckM">00</span>
-            <span style="opacity:0.4; animation: blink 1s infinite;">:</span>
+            <span class="countdown-separator" aria-hidden="true">:</span>
             <span id="ckS">00</span>
           </div>
-          <div class="countdown-note" style="text-align:center; color:rgba(255,255,255,0.3); letter-spacing:2px; margin-top:8px;">
+          <div class="countdown-note">
             الوقت المتبقي في اليوم الحالي
           </div>
         </div>
 
-        <button class="start-btn" id="startBtn" style="display:none;">
+        <button class="start-btn" id="startBtn" type="button" hidden>
           Start
         </button>
       </div>
-    </div>
-  ;`
+    </section>
+  `;
 
   // inject blink keyframe once
   if (!document.getElementById('cdStyle')) {
@@ -122,11 +108,13 @@ export function renderStartScene({ app, onReady }) {
   function showStartButton() {
     // Time is up — show start button, hide countdown
     stopTimer();
-    document.getElementById('countdownWrap').style.display = 'none';
+    const countdown = document.getElementById('countdownWrap');
+    if (countdown) countdown.hidden = true;
     startButton = document.getElementById('startBtn');
     if (startButton) {
-      startButton.style.display = 'block';
+      startButton.hidden = false;
       startButton.addEventListener('click', handleReady);
+      startButton.focus({ preventScroll: true });
     }
   }
 
@@ -139,7 +127,7 @@ export function renderStartScene({ app, onReady }) {
     }
 
     const daysEl = document.getElementById('daysBox');
-    if (daysEl) daysEl.textContent = cd.days;
+    if (daysEl) daysEl.textContent = String(cd.days).padStart(2, '0');
     const h = document.getElementById('ckH');
     const m = document.getElementById('ckM');
     const s = document.getElementById('ckS');

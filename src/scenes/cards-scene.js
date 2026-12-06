@@ -27,7 +27,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
 
                   <div class="signature">${card.signature}</div>
 
-                  <button class="${i === 0 ? "card-switch-btn" : "next-slide-btn"}" data-action="${i}">
+                  <button type="button" class="${i === 0 ? "card-switch-btn" : "next-slide-btn"}" data-action="${i}" aria-label="${card.button}">
                     ${card.button}
                   </button>
                 </div>

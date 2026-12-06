@@ -12,39 +12,9 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     `;
 
     try {
-        // Try to load from JSON first
-        let memories;
-        try {
-            const res = await fetch('src/data/memories.json');
-            if (!res.ok) throw new Error('Failed to fetch JSON');
-            memories = await res.json();
-            console.log("JSON loaded successfully:", memories);
-        } catch (fetchError) {
-            console.log("Using fallback memories data:", fetchError);
-            // Fallback data with working Unsplash URLs
-            memories = [
-                {
-                    image: "https://images.unsplash.com/photo-1511988617509-a57c8a288659?w=800&h=600&fit=crop&q=80",
-                    caption: "Beautiful moments we shared together"
-                },
-                {
-                    image: "https://images.unsplash.com/photo-1518621736915-f3b1c41bfd00?w=800&h=600&fit=crop&q=80",
-                    caption: "Special times filled with laughter"
-                },
-                {
-                    image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&h=600&fit=crop&q=80",
-                    caption: "Unforgettable memories that last forever"
-                },
-                {
-                    image: "https://images.unsplash.com/photo-1513584684374-8bab748fbf90?w=800&h=600&fit=crop&q=80",
-                    caption: "Cherished moments of happiness"
-                },
-                {
-                    image: "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=800&h=600&fit=crop&q=80",
-                    caption: "Beautiful journey together"
-                }
-            ];
-        }
+        const res = await fetch('src/data/memories.json');
+        if (!res.ok) throw new Error('Failed to fetch memories.json');
+        const memories = await res.json();
 
         if (!isCurrent()) return () => {};
 
@@ -79,7 +49,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
                     "></div>
                 </div>
 
-                <button class="nav-btn prev-btn" aria-label="Previous" style="
+                <button class="nav-btn prev-btn" type="button" aria-label="الصورة السابقة" style="
                     position: absolute;
                     top: 50%;
                     transform: translateY(-50%);
@@ -104,7 +74,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
                     <i class="fas fa-chevron-left"></i>
                 </button>
 
-                <button class="nav-btn next-btn" aria-label="Next" style="
+                <button class="nav-btn next-btn" type="button" aria-label="الصورة التالية" style="
                     position: absolute;
                     top: 50%;
                     transform: translateY(-50%);
@@ -176,7 +146,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
                 </div>
 
                 </div>
-                <button class="finish-gallery-btn" style="
+                <button class="finish-gallery-btn" type="button" aria-label="إنهاء عرض الذكريات" style="
                     position: absolute;
                     bottom: 10%;
                     left: 50%;
@@ -391,7 +361,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
             <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; padding: 40px; text-align: center;">
                 <h2 style="color: #ff69b4; margin-bottom: 20px;">Memory Gallery</h2>
                 <p style="opacity: 0.7; margin: 20px 0;">Unable to load the gallery. ${error.message}</p>
-                <button class="primary-btn" onclick="window.dispatchEvent(new Event('birthday:finish'))" style="
+                    <button class="primary-btn" id="galleryErrorFinish" type="button" aria-label="إنهاء التجربة" style="
                     padding: 12px 24px;
                     background: linear-gradient(135deg, #ff69b4, #ff1493);
                     color: white;
@@ -404,7 +374,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
                 </button>
             </div>
         `;
-        return () => {};
+        const errorFinish = document.getElementById('galleryErrorFinish');
+        const handleErrorFinish = () => endProject();
+        errorFinish?.addEventListener('click', handleErrorFinish);
+        return () => errorFinish?.removeEventListener('click', handleErrorFinish);
     }
 
     function initGallery(memories) {
@@ -416,6 +389,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         let items = [];
         let currentIndex = 0;
         let hasInteracted = false;
+        let finishRevealTimeout = null;
 
         // Create carousel items
         memories.forEach((item, index) => {
@@ -504,7 +478,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
             // Show finish button after first interaction
             if (!hasInteracted) {
-                setTimeout(() => {
+                finishRevealTimeout = setTimeout(() => {
                     finishBtn.classList.add('visible');
                 }, 500);
                 hasInteracted = true;
@@ -525,20 +499,25 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
 
         // Button click handlers
-        document.querySelector('.next-btn').addEventListener('click', () => {
+        const nextButton = document.querySelector('.next-btn');
+        const prevButton = document.querySelector('.prev-btn');
+        const handleNextClick = () => {
             goToIndex(currentIndex + 1);
-        });
+        };
 
-        document.querySelector('.prev-btn').addEventListener('click', () => {
+        const handlePrevClick = () => {
             goToIndex(currentIndex - 1);
-        });
+        };
+        nextButton.addEventListener('click', handleNextClick);
+        prevButton.addEventListener('click', handlePrevClick);
 
         // Click on image to advance
-        carouselInner.addEventListener('click', (e) => {
+        const handleCarouselClick = (e) => {
             if (e.target.closest('.carousel-item')) {
                 goToIndex(currentIndex + 1);
             }
-        });
+        };
+        carouselInner.addEventListener('click', handleCarouselClick);
 
         // Swipe gesture support
         let startX = 0;
@@ -581,16 +560,22 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
 
         // Finish button click
-        finishBtn.addEventListener('click', () => {
+        const handleFinishClick = () => {
             console.log("Finish button clicked");
             endProject();
-        });
+        };
+        finishBtn.addEventListener('click', handleFinishClick);
 
         // Show finish button after 10 seconds if no interaction
         return () => {
+            if (finishRevealTimeout !== null) clearTimeout(finishRevealTimeout);
+            nextButton.removeEventListener('click', handleNextClick);
+            prevButton.removeEventListener('click', handlePrevClick);
+            carouselInner.removeEventListener('click', handleCarouselClick);
             document.removeEventListener('touchstart', handleTouchStart);
             document.removeEventListener('touchend', handleTouchEnd);
             document.removeEventListener('keydown', handleKeyDown);
+            finishBtn.removeEventListener('click', handleFinishClick);
         };
     }
 }

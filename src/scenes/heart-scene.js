@@ -4,7 +4,7 @@ export function renderHeartScene({ app, nextSlide }) {
     app.innerHTML = `
         <div class="scene-viewport heart-viewport" style="background: linear-gradient(to bottom, #1a0a1f, #0a0515);">
             <canvas id="heartCanvas"></canvas>
-            <button class="secondary-btn" id="nextFromHeart"
+            <button class="secondary-btn" id="nextFromHeart" type="button" aria-label="المتابعة إلى المشهد التالي"
                 style="
                 position:absolute;
                 bottom: calc(1.5rem + var(--safe-bottom));
@@ -90,26 +90,30 @@ export function renderHeartScene({ app, nextSlide }) {
     let mouseY = centerY;
     let isInteracting = false;
 
-    canvas.addEventListener('mousemove', (e) => {
+    const handlePointerMove = (e) => {
         const rect = canvas.getBoundingClientRect();
         mouseX = e.clientX - rect.left;
         mouseY = e.clientY - rect.top;
         isInteracting = true;
-    });
+    };
 
-    canvas.addEventListener('touchmove', (e) => {
+    const handleTouchMove = (e) => {
         e.preventDefault();
         const rect = canvas.getBoundingClientRect();
         mouseX = e.touches[0].clientX - rect.left;
         mouseY = e.touches[0].clientY - rect.top;
         isInteracting = true;
-    });
+    };
 
-    canvas.addEventListener('mouseleave', () => {
+    const handlePointerLeave = () => {
         mouseX = centerX;
         mouseY = centerY;
         isInteracting = false;
-    });
+    };
+
+    canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('pointerleave', handlePointerLeave);
 
     let animationId = null;
     let time = 0;
@@ -265,18 +269,28 @@ export function renderHeartScene({ app, nextSlide }) {
     animate(performance.now());
 
     // زر الانتقال
-    document.getElementById('nextFromHeart').addEventListener('click', () => {
+    const nextButton = document.getElementById('nextFromHeart');
+    const handleNext = () => {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        canvas.removeEventListener('pointermove', handlePointerMove);
+        canvas.removeEventListener('touchmove', handleTouchMove);
+        canvas.removeEventListener('pointerleave', handlePointerLeave);
+        nextButton.removeEventListener('click', handleNext);
         nextSlide();
-    });
+    };
+    nextButton.addEventListener('click', handleNext);
 
     return () => {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
         window.removeEventListener('resize', resizeCanvas);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        canvas.removeEventListener('pointermove', handlePointerMove);
+        canvas.removeEventListener('touchmove', handleTouchMove);
+        canvas.removeEventListener('pointerleave', handlePointerLeave);
+        nextButton.removeEventListener('click', handleNext);
     };
 }

@@ -1,7 +1,5 @@
 export function renderCakeScene({ app, nextSlide }) {
     console.log("Cake slide loaded");
-    // For debugging hit areas
-     window.debugMode = true;
 
     app.innerHTML = `
 
@@ -9,7 +7,7 @@ export function renderCakeScene({ app, nextSlide }) {
              background: linear-gradient(135deg, #FFF5F8 0%, #FFE0ED 40%, #FFD1DC 70%, #FFC8DD 100%);
              display: flex; flex-direction: column; align-items: center; justify-content: center;">
             <canvas id="cakeCanvas"></canvas>
-            <button class="secondary-btn cake-continue" id="nextFromCake" style="display: none;">
+            <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>
 
                 <i class="fa-solid fa-arrow-right"></i>
                  Continue
@@ -221,6 +219,7 @@ export function renderCakeScene({ app, nextSlide }) {
                 // Show next button
                 const nextButton = document.getElementById('nextFromCake');
                 if (nextButton) {
+                    nextButton.hidden = false;
                     nextButton.style.display = 'flex';
                 }
             }
@@ -271,37 +270,29 @@ export function renderCakeScene({ app, nextSlide }) {
             allCandlesOut = true;
             messageOpacity = 1;
             const nextButton = document.getElementById('nextFromCake');
-            if (nextButton) nextButton.style.display = 'flex';
+            if (nextButton) {
+                nextButton.hidden = false;
+                nextButton.style.display = 'flex';
+            }
         }
     }
 
-    // Mouse/touch events - FIXED
-    canvas.addEventListener('click', (e) => {
+    // Pointer interaction works for mouse, touch, and pen without duplicate events.
+    const handlePointerDown = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         const rect = canvas.getBoundingClientRect();
-        const scaleX = logicalWidth / rect.width;    // Relationship bitmap vs. element for X
-        const scaleY = logicalHeight / rect.height;  // Relationship bitmap vs. element for Y
+        const scaleX = logicalWidth / rect.width;
+        const scaleY = logicalHeight / rect.height;
 
         const x = (e.clientX - rect.left) * scaleX;
         const y = (e.clientY - rect.top) * scaleY;
 
         handleInteraction(x, y);
-    });
-
-    canvas.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = logicalWidth / rect.width;
-        const scaleY = logicalHeight / rect.height;
-
-        const touch = e.touches[0];
-        const x = (touch.clientX - rect.left) * scaleX;
-        const y = (touch.clientY - rect.top) * scaleY;
-
-        handleInteraction(x, y);
-    }, { passive: false });
+    };
+    canvas.addEventListener('pointerdown', handlePointerDown);
 
     // Add visual feedback when hovering over candles
-    canvas.addEventListener('mousemove', (e) => {
+    const handlePointerMove = (e) => {
         const rect = canvas.getBoundingClientRect();
         const scaleX = logicalWidth / rect.width;
         const scaleY = logicalHeight / rect.height;
@@ -327,7 +318,8 @@ export function renderCakeScene({ app, nextSlide }) {
 
         // Change cursor when over candle
         canvas.style.cursor = isOverCandle ? 'pointer' : 'default';
-    });
+    };
+    canvas.addEventListener('pointermove', handlePointerMove);
 
     // Start animation; reduced-motion users receive a stable frame without a continuous loop.
     animateCake(performance.now());
@@ -350,16 +342,23 @@ export function renderCakeScene({ app, nextSlide }) {
 
     // Next button event listener
     const nextButton = document.getElementById('nextFromCake');
-    nextButton.addEventListener('click', () => {
+    const handleNext = () => {
         if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        canvas.removeEventListener('pointerdown', handlePointerDown);
+        canvas.removeEventListener('pointermove', handlePointerMove);
+        nextButton.removeEventListener('click', handleNext);
         nextSlide();
-    });
+    };
+    nextButton.addEventListener('click', handleNext);
 
     return () => {
         if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
         window.removeEventListener('resize', resizeCanvas);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        canvas.removeEventListener('pointerdown', handlePointerDown);
+        canvas.removeEventListener('pointermove', handlePointerMove);
+        nextButton.removeEventListener('click', handleNext);
     };
 }

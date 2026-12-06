@@ -4,7 +4,7 @@ export function renderBalloonScene({ app, nextSlide }) {
     app.innerHTML = `
         <div class="scene-viewport balloon-viewport" style="background: #111;">
             <canvas id="balloonCanvas"></canvas>
-            <button class="secondary-btn" id="skipBalloon"
+            <button class="secondary-btn" id="skipBalloon" type="button" aria-label="تخطي مشهد الألعاب النارية"
                 style="
                 position: absolute;
                 bottom: calc(1.5rem + var(--safe-bottom));
@@ -321,8 +321,9 @@ export function renderBalloonScene({ app, nextSlide }) {
                     this.inflating = false;
                 }
             } else {
-                this.cx += this.vx;
-                this.cy += this.vy += opts.upFlow;
+                this.cx += this.vx * frameScale;
+                this.vy += opts.upFlow * frameScale;
+                this.cy += this.vy * frameScale;
 
                 ctx.fillStyle = this.color;
                 ctx.beginPath();
@@ -513,12 +514,15 @@ export function renderBalloonScene({ app, nextSlide }) {
         if (completionTimeout) clearTimeout(completionTimeout);
         window.removeEventListener("resize", handleResize);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        skipButton.removeEventListener("click", handleSkip);
     }
 
-    document.getElementById("skipBalloon").addEventListener("click", () => {
+    const skipButton = document.getElementById("skipBalloon");
+    const handleSkip = () => {
         cleanup();
         nextSlide();
-    });
+    };
+    skipButton.addEventListener("click", handleSkip);
 
     return cleanup;
 }

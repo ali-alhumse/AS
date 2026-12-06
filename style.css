@@ -93,7 +93,35 @@ button:focus-visible {
   min-height: 100dvh;
   background: radial-gradient(circle at top, #1b1b3a, #07070f);
   overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  padding: calc(1.25rem + var(--safe-top)) calc(1rem + var(--safe-right))
+    calc(1.25rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
 }
+
+.start-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 105, 180, 0.18), transparent 28%),
+    radial-gradient(circle at 80% 75%, rgba(123, 92, 220, 0.2), transparent 32%);
+  animation: startGlow 8s ease-in-out infinite alternate;
+}
+
+.start-bg::before,
+.start-bg::after {
+  content: '';
+  position: absolute;
+  width: min(32vw, 18rem);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+}
+
+.start-bg::before { top: 8%; left: -8%; }
+.start-bg::after { right: -10%; bottom: 10%; }
 
 .start-slide h1 {
   font-size: clamp(1.5rem, 7vw, 2rem);
@@ -109,10 +137,88 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   text-align: center;
+  gap: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2rem;
+  background: rgba(17, 17, 40, 0.48);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.28), inset 0 1px rgba(255,255,255,0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.start-kicker {
+  color: rgba(255, 190, 220, 0.82);
+  font-size: clamp(0.72rem, 2.5vw, 0.9rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .start-title {
   overflow-wrap: anywhere;
+  color: #fff;
+  text-shadow: 0 0 1.5rem rgba(255, 105, 180, 0.35);
+}
+
+.countdown-days {
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  background: linear-gradient(160deg, #fff0b0, #c8a84b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.countdown-label,
+.countdown-note {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.countdown-label {
+  color: rgba(255,255,255,0.68);
+  letter-spacing: 0.18em;
+  margin-bottom: 0.75rem;
+}
+
+.countdown-clock {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  align-items: center;
+  font-weight: 900;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-separator {
+  opacity: 0.4;
+  animation: blink 1s infinite;
+}
+
+.countdown-note {
+  color: rgba(255,255,255,0.38);
+  letter-spacing: 0.1em;
+  margin-top: 0.5rem;
+  font-size: clamp(0.7rem, 3vw, 0.9rem);
+}
+
+.start-btn {
+  min-width: 9rem;
+  min-height: var(--touch-target);
+  border: 1px solid rgba(255,255,255,0.24);
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ff5fa2, #b967ff);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0.75rem 2rem rgba(255, 95, 162, 0.24);
+}
+
+@keyframes startGlow {
+  from { transform: scale(1); opacity: 0.75; }
+  to { transform: scale(1.08); opacity: 1; }
 }
 
 #daysBox {
