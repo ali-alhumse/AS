@@ -12,7 +12,7 @@ export function renderExitScene({ app, onReplay }) {
 
                 .exit-scene-root {
                     position: relative;
-                    min-height: 100dvh;
+                    min-height: 100%;
                     height: 100%;
                     overflow-y: auto;
                     overflow-x: hidden;
@@ -28,7 +28,7 @@ export function renderExitScene({ app, onReplay }) {
                     padding: clamp(1rem, 4vw, 2rem);
                     display: flex;
                     flex-direction: column;
-                    min-height: 100dvh;
+                    min-height: 100%;
                     position: relative;
                     z-index: 10;
                 }
@@ -60,14 +60,14 @@ export function renderExitScene({ app, onReplay }) {
                 }
 
                 .messages-container {
-                    flex: 1;
+                    flex: 0 0 auto;
                     display: flex;
                     flex-direction: column;
-                    justify-content: center;
+                    justify-content: flex-start;
                     align-items: center;
                     padding: 1rem 0;
-                    overflow-y: auto;
-                    max-height: min(62dvh, 42rem);
+                    overflow: visible;
+                    max-height: none;
                     margin-bottom: 0.75rem;
                 }
 
@@ -92,8 +92,8 @@ export function renderExitScene({ app, onReplay }) {
                     text-align: center;
                     max-width: 700px;
                     width: min(100%, 700px);
-                    margin: 0.5rem 0;
-                    padding: 0.85rem 1rem;
+                    margin: 0.35rem 0;
+                    padding: 0.7rem 1rem;
                     border-radius: 15px;
                     background: rgba(255, 255, 255, 0.05);
                     backdrop-filter: blur(5px);
@@ -248,7 +248,8 @@ export function renderExitScene({ app, onReplay }) {
                     }
 
                     .messages-container {
-                        max-height: 55dvh;
+                        max-height: none;
+                        overflow: visible;
                         padding-block: 1rem;
                     }
                 }
@@ -257,7 +258,7 @@ export function renderExitScene({ app, onReplay }) {
 
             <div class="container">
                 <header class="header">
-                    <h1 class="title">Thank You Najme </h1>
+                    <h1 class="title">Thank You my love </h1>
                     <p class="subtitle">For sharing this special moment</p>
                 </header>
 
@@ -277,7 +278,7 @@ export function renderExitScene({ app, onReplay }) {
                 </div>
 
                 <div class="closing-message">
-                    𓆩𝙉𓆪 علوش 💗 أسومي 𓆩𝘼𓆪
+                    𓆩𝘼𓆪 علوش 💗 أسومي 𓆩𝘼𓆪
                 </div>
 
             </div>
