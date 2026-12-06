@@ -247,14 +247,23 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       color: white;
       cursor: pointer;
       transition: transform .35s ease;
+      perspective: 900px;
+      transform-style: preserve-3d;
     }
     .envelope-card:hover { transform: translateY(-.55rem) rotate(-1deg); }
     .envelope-2:hover { transform: translateY(-.55rem) rotate(1deg); }
-    .envelope-shadow { position: absolute; left: 10%; right: 10%; bottom: 1.8rem; height: 1rem; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(.55rem); }
-    .envelope-body { position: absolute; left: 0; right: 0; top: 1rem; height: 8.5rem; overflow: hidden; border-radius: .55rem; background: linear-gradient(145deg, #ffb9db, #d65aa6); box-shadow: inset 0 0 1rem rgba(255,255,255,.18), 0 .7rem 1.2rem rgba(13,2,24,.3); }
+    .envelope-shadow { position: absolute; left: 8%; right: 8%; bottom: 1.7rem; height: 1.1rem; border-radius: 50%; background: rgba(0,0,0,.4); filter: blur(.65rem); transition: transform .55s ease, opacity .55s ease; }
+    .envelope-body { position: absolute; left: 0; right: 0; top: 1rem; height: 8.5rem; overflow: visible; border-radius: .55rem; background: linear-gradient(145deg, #ffb9db, #d65aa6 62%, #a43d82); box-shadow: inset 0 0 1rem rgba(255,255,255,.18), .35rem .5rem 0 rgba(102,28,91,.45), 0 .7rem 1.2rem rgba(13,2,24,.3); transform: rotateX(4deg) rotateY(-2deg); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.75,.2,1), box-shadow .6s ease; }
     .envelope-2 .envelope-body { background: linear-gradient(145deg, #d8b6ff, #8050c8); }
-    .envelope-flap { position: absolute; left: 0; right: 0; top: -.3rem; height: 5rem; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(137,34,103,.25)); transform-origin: top; transition: transform .55s ease; }
+    .envelope-body::before { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 58%; clip-path: polygon(0 0, 50% 75%, 100% 0, 100% 100%, 0 100%); background: rgba(92,20,78,.25); pointer-events: none; }
+    .envelope-body::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 .35rem .7rem rgba(255,255,255,.12); pointer-events: none; }
+    .envelope-flap { position: absolute; z-index: 4; left: 0; right: 0; top: -.3rem; height: 5rem; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(145deg, rgba(255,255,255,.32), rgba(137,34,103,.38)); transform-origin: top; backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.75,.2,1), filter .6s ease; }
     .envelope-card:hover .envelope-flap { transform: rotateX(18deg); }
+    .envelope-card:hover .envelope-body { transform: rotateX(6deg) rotateY(-3deg) translateY(-.2rem); }
+    .envelope-card.envelope-opening { cursor: wait; transform: translateY(-.35rem) scale(1.03); }
+    .envelope-card.envelope-opening .envelope-body { transform: rotateX(8deg) rotateY(0deg) translateY(-.25rem); box-shadow: inset 0 0 1rem rgba(255,255,255,.22), .2rem .3rem 0 rgba(102,28,91,.35), 0 1rem 1.5rem rgba(13,2,24,.38); }
+    .envelope-card.envelope-opening .envelope-flap { transform: rotateX(-155deg); filter: brightness(1.12); }
+    .envelope-card.envelope-opening .envelope-shadow { transform: scale(.88); opacity: .7; }
     .envelope-seal { position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.1rem; aspect-ratio: 1; border-radius: 50%; color: #fff5fb; background: #a92872; box-shadow: 0 .2rem .4rem rgba(0,0,0,.24); font-size: 1rem; }
     .envelope-2 .envelope-seal { background: #6332a5; }
     .envelope-card-line { position: absolute; left: 10%; right: 10%; bottom: 1.2rem; height: 1px; background: rgba(255,255,255,.35); }
@@ -317,6 +326,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
   const timers = new Set();
   let activeCardIndex = null;
   let isOpen = false;
+  let isEnvelopeOpening = false;
   let isCleaned = false;
 
   const schedule = (callback, delay) => {
@@ -401,11 +411,22 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
 
   const handleEnvelopeClick = (event) => {
     const button = event.target.closest("button[data-card-index]");
-    if (!button) return;
-    renderMessage(Number(button.dataset.cardIndex));
+    if (!button || isEnvelopeOpening) return;
+    isEnvelopeOpening = true;
+    button.disabled = true;
+    button.classList.add("envelope-opening");
+    schedule(() => {
+      renderMessage(Number(button.dataset.cardIndex));
+      isEnvelopeOpening = false;
+    }, reducedMotion ? 0 : 620);
   };
 
   const handleBack = () => {
+    isEnvelopeOpening = false;
+    envelopeList.querySelectorAll(".envelope-card").forEach((button) => {
+      button.disabled = false;
+      button.classList.remove("envelope-opening");
+    });
     showView("envelopes");
     envelopeView.querySelectorAll(".envelope-card")[activeCardIndex || 0]?.focus({ preventScroll: true });
   };
