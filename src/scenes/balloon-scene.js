@@ -94,6 +94,7 @@ export function renderBalloonScene({ app, nextSlide }) {
         hw = w / 2;
         hh = h / 2;
         ctx.font = opts.charSize + "px Verdana";
+        ctx.textAlign = "center";
     }
 
     ctx.font = opts.charSize + "px Verdana";
@@ -234,7 +235,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                 }
             } else if (this.circleFading) {
                 ctx.fillStyle = this.lightColor.replace("light", 70);
-                ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
+                ctx.fillText(this.char, this.x, this.y + this.dy);
 
                 this.tick2 += frameScale;
                 var proportion = this.tick2 / this.circleFadeTime,
@@ -250,7 +251,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                 if (this.tick2 >= this.circleFadeTime) this.circleFading = false;
             } else {
                 ctx.fillStyle = this.lightColor.replace("light", 70);
-                ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
+                ctx.fillText(this.char, this.x, this.y + this.dy);
             }
 
             for (var i = 0; i < this.shards.length; ++i) {
@@ -289,7 +290,7 @@ export function renderBalloonScene({ app, nextSlide }) {
             if (this.spawning) {
                 this.tick += frameScale;
                 ctx.fillStyle = this.lightColor.replace("light", 70);
-                ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
+                ctx.fillText(this.char, this.x, this.y + this.dy);
 
                 if (this.tick >= this.spawnTime) {
                     this.tick = 0;
@@ -314,7 +315,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                 ctx.stroke();
 
                 ctx.fillStyle = this.lightColor.replace("light", 70);
-                ctx.fillText(this.char, this.x + this.dx, this.y + this.dy);
+                ctx.fillText(this.char, this.x, this.y + this.dy);
 
                 if (this.tick >= this.inflateTime) {
                     this.tick = 0;
@@ -336,7 +337,7 @@ export function renderBalloonScene({ app, nextSlide }) {
                 ctx.stroke();
 
                 ctx.fillStyle = this.lightColor.replace("light", 70);
-                ctx.fillText(this.char, this.cx + this.dx, this.cy + this.dy + this.size);
+                ctx.fillText(this.char, this.cx, this.cy + this.dy + this.size);
 
                 if (this.cy + this.size < -hh || this.cx < -hw || this.cy > hw)
                     this.phase = "done";
