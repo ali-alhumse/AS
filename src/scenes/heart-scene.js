@@ -62,8 +62,8 @@ export function renderHeartScene({ app, nextSlide }) {
     // إنشاء جسيمات القلب
     const particles = [];
     const particleCount = Math.min(
-        600,
-        Math.max(260, Math.round((viewportWidth * viewportHeight) / 1000))
+        680,
+        Math.max(280, Math.round((viewportWidth * viewportHeight) / 950))
     );
 
     for (let i = 0; i < particleCount; i++) {
@@ -116,8 +116,8 @@ export function renderHeartScene({ app, nextSlide }) {
         letterTargets = particles.map((_, index) => {
             const sample = samples[(index * samples.length / particles.length) | 0] || { x: 0, y: 0 };
             return {
-                x: centerX + sample.x * heartSize * 0.42,
-                y: centerY + sample.y * heartSize * 0.42
+                x: centerX + sample.x * heartSize * 0.48,
+                y: centerY + sample.y * heartSize * 0.48
             };
         });
     }
@@ -263,8 +263,8 @@ export function renderHeartScene({ app, nextSlide }) {
 
         ctx.globalAlpha = 1;
 
-        // رسم خطوط بين الجسيمات القريبة في الشكلين.
-        drawConnections();
+        // تختفي خطوط الربط أثناء الضغط، وتعود فور رفع الإصبع.
+        if (!isPointerDown) drawConnections();
     }
 
     function handleVisibilityChange() {
