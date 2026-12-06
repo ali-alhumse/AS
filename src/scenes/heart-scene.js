@@ -124,6 +124,52 @@ export function renderHeartScene({ app, nextSlide }) {
 
     buildLetterTargets();
 
+    const backgroundHearts = Array.from({
+        length: Math.min(24, Math.max(12, Math.round(viewportWidth / 45)))
+    }, (_, index) => ({
+        x: Math.random() * viewportWidth,
+        y: Math.random() * viewportHeight,
+        size: 5 + Math.random() * 10,
+        opacity: 0.12 + Math.random() * 0.14,
+        drift: 0.15 + Math.random() * 0.3,
+        phase: Math.random() * Math.PI * 2,
+        color: `hsl(${190 + (index % 4) * 22}, 80%, 68%)`
+    }));
+
+    function drawBackgroundHearts() {
+        backgroundHearts.forEach(heart => {
+            const y = heart.y + Math.sin(time * heart.drift + heart.phase) * 8;
+            const x = heart.x + Math.cos(time * heart.drift * 0.7 + heart.phase) * 4;
+            const pulse = 0.85 + Math.sin(time + heart.phase) * 0.15;
+
+            ctx.save();
+            ctx.globalAlpha = heart.opacity;
+            ctx.fillStyle = heart.color;
+            ctx.shadowColor = heart.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(x, y + heart.size * 0.35 * pulse);
+            ctx.bezierCurveTo(
+                x - heart.size * 0.9,
+                y - heart.size * 0.35,
+                x - heart.size * 0.55,
+                y - heart.size,
+                x,
+                y - heart.size * 0.35
+            );
+            ctx.bezierCurveTo(
+                x + heart.size * 0.55,
+                y - heart.size,
+                x + heart.size * 0.9,
+                y - heart.size * 0.35,
+                x,
+                y + heart.size * 0.35 * pulse
+            );
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+
     function handleResize() {
         resizeCanvas();
         buildLetterTargets();
@@ -203,6 +249,7 @@ export function renderHeartScene({ app, nextSlide }) {
         // مسح اللوحة بالكامل مع إبقاء خلفية المشهد الثابتة خلفها.
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+        drawBackgroundHearts();
 
         // تحديث ورسم الجسيمات
         particles.forEach((particle, particleIndex) => {
@@ -248,8 +295,8 @@ export function renderHeartScene({ app, nextSlide }) {
 
             // رسم هالة خفيفة بلون الجسيم الحالي.
             ctx.beginPath();
-            ctx.arc(particle.x, particle.y, currentSize * 2, 0, Math.PI * 2);
-            ctx.globalAlpha = 0.18;
+            ctx.arc(particle.x, particle.y, currentSize * 3, 0, Math.PI * 2);
+            ctx.globalAlpha = 0.14;
             ctx.fillStyle = displayColor;
             ctx.fill();
 
