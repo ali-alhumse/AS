@@ -1,275 +1,431 @@
 export async function renderCardsScene({ app, nextSlide, isCurrent = () => true }) {
+  let response;
+  let data;
+
   try {
-    /* ===== Load JSON ===== */
-    const res = await fetch("src/data/cards.json");
-    const data = await res.json();
-    const cards = data.cards;
-
-    if (!isCurrent()) return () => {};
-
-    /* ===== Inject HTML ===== */
-    app.innerHTML = `
-      <div class="romantic-slide-container">
-        <div class="floating-animation-layer"></div>
-
-        <div class="romantic-slide-wrapper">
-          <div class="romantic-slide-content">
-            ${cards.map((card, i) => `
-              <div class="romantic-card ${i === 0 ? "active-card" : i === 1 ? "next-card" : ""}" data-card="${i}">
-                <div class="card-label">${card.label}</div>
-
-                <div class="card-content">
-                  <h2 class="romantic-title">${card.title}</h2>
-
-                  <p class="romantic-message">
-                    ${card.text.map(line => line === "" ? "<br>" : `${line}<br>`).join("")}
-                  </p>
-
-                  <div class="signature">${card.signature}</div>
-
-                  <button type="button" class="${i === 0 ? "card-switch-btn" : "next-slide-btn"}" data-action="${i}" aria-label="${card.button}">
-                    ${card.button}
-                  </button>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      </div>
-    `;
-
-    /* ===== Inject CSS ===== */
-    document.getElementById("cards-scene-style")?.remove();
-    const style = document.createElement("style");
-    style.id = "cards-scene-style";
-    style.textContent = `
-      /* تأثيرات خلفية وتحريك */
-      .romantic-slide-container {
-        position: relative;
-        width: 100%;
-        height: 100dvh;
-        min-height: 100svh;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: linear-gradient(135deg, #2b0a3d, #4b145f);
-        perspective: 1200px;
-      }
-
-      .romantic-slide-container .floating-animation-layer {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 1;
-      }
-
-      .romantic-slide-container .floating-dot {
-        position: absolute;
-        width: 8px;
-        height: 8px;
-        background: radial-gradient(circle, rgba(255,182,193,.9), transparent 70%);
-        border-radius: 50%;
-        animation: floatUp linear infinite;
-        opacity: .6;
-      }
-
-      @keyframes floatUp {
-        from { transform: translateY(100vh); opacity: 0; }
-        to   { transform: translateY(-20vh); opacity: 1; }
-      }
-
-      /* Wrapper جديد لمحاذاة المركز */
-      .romantic-slide-container .romantic-slide-wrapper {
-        position: relative;
-        z-index: 5;
-        width: min(90%, 620px);
-        max-width: 620px;
-        height: min(500px, calc(100dvh - 2rem));
-        max-height: calc(100dvh - 2rem);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-
-      /* الحاوية الرئيسية للبطاقات */
-      .romantic-slide-container .romantic-slide-content {
-        position: relative;
-        width: 100%;
-        height: 100%;
-      }
-
-      /* تصميم البطاقة */
-      .romantic-slide-container .romantic-card {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) scale(0.95) rotateY(10deg);
-        width: 100%;
-        height: auto;
-        min-height: 0;
-        background: rgba(255,255,255,.12);
-        backdrop-filter: blur(16px);
-        border-radius: 30px;
-        padding: clamp(1.25rem, 5vw, 2.5rem) clamp(1rem, 5vw, 1.875rem);
-        overflow-y: auto;
-        overflow-wrap: anywhere;
-        text-align: center;
-        transform-style: preserve-3d;
-        opacity: 0;
-        pointer-events: none;
-        transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: 0 12px 40px rgba(255,105,180,.35);
-        border: 1px solid rgba(255,182,193,.25);
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-      }
-
-      /* البطاقة النشطة (مركز الشاشة) */
-      .romantic-slide-container .romantic-card.active-card {
-        opacity: 1;
-        pointer-events: auto;
-        z-index: 10;
-        transform: translate(-50%, -50%) scale(1) rotateY(0deg);
-      }
-
-      /* البطاقة التالية (جاهزة للدخول من اليمين) */
-      .romantic-slide-container .romantic-card.next-card {
-        opacity: 0;
-        z-index: 5;
-        transform: translate(150%, -50%) scale(0.95) rotateY(10deg);
-      }
-
-      /* البطاقة السابقة (تخرج إلى اليسار) */
-      .romantic-slide-container .romantic-card.prev-card {
-        opacity: 0;
-        z-index: 4;
-        transform: translate(-250%, -50%) scale(0.9) rotateY(-10deg);
-      }
-
-      .romantic-slide-container .card-label {
-        position: absolute;
-        top: 12px;
-        right: 16px;
-        font-size: 0.7rem;
-        padding: 3px 10px;
-        background: rgba(255, 182, 193, 0.2);
-        color: #ffb6c1;
-        border-radius: 20px;
-        opacity: 0.65;
-        backdrop-filter: blur(6px);
-      }
-
-      .romantic-slide-container .romantic-title {
-        font-size: clamp(1.35rem, 6vw, 2.2rem);
-        margin-bottom: 20px;
-        background: linear-gradient(90deg,#ff7eb3,#ffb3d9,#c9a0dc);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        font-weight: 800;
-      }
-
-      .romantic-slide-container .romantic-message {
-        font-size: clamp(0.95rem, 3.8vw, 1.25rem);
-        line-height: 1.9;
-        color: rgba(255,255,255,.95);
-        margin-bottom: 25px;
-        letter-spacing: 0.3px;
-      }
-
-      .romantic-slide-container .signature {
-        font-size: clamp(1rem, 4.5vw, 1.4rem);
-        font-weight: 700;
-        color: #ffd166;
-        margin-bottom: 25px;
-      }
-
-      /* أزرار مخصصة للشريحة فقط */
-      .romantic-slide-container button {
-        border: none;
-        border-radius: 50px;
-        padding: 0.75rem clamp(1rem, 6vw, 1.875rem);
-        min-height: 44px;
-        font-size: clamp(0.9rem, 3vw, 1.05rem);
-        font-weight: 600;
-        cursor: pointer;
-        background: linear-gradient(135deg,#ff7eb3,#b967ff);
-        color: #fff;
-        transition: .3s;
-        box-shadow: 0 6px 20px rgba(255,105,180,.45);
-        margin-top: auto;
-        align-self: center;
-        width: fit-content;
-        margin-left: auto;
-        margin-right: auto;
-      }
-
-      .romantic-slide-container button:hover {
-        transform: translateY(-3px) scale(1.05);
-      }
-
-      .romantic-slide-container .card-content {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        justify-content: center;
-      }
-    `;
-    document.head.appendChild(style);
-
-    /* ===== Card Logic ===== */
-    const cardsEls = document.querySelectorAll(".romantic-card");
-    let currentCard = 0;
-
-    const actionButtons = [...document.querySelectorAll("button[data-action]")];
-    const handleCardAction = (e) => {
-        e.stopPropagation();
-        const index = Number(e.currentTarget.dataset.action);
-
-        if (index === 0) {
-          // تبديل من البطاقة الأولى إلى الثانية
-          cardsEls[0].classList.remove("active-card");
-          cardsEls[0].classList.add("prev-card");
-
-          cardsEls[1].classList.remove("next-card");
-          cardsEls[1].classList.add("active-card");
-
-          currentCard = 1;
-
-        } else if (index === 1) {
-          // عند النقر على زر "Next Slide" في البطاقة الثانية
-          console.log("Next slide clicked - should go to next slide");
-
-          // التأكد من أن nextSlideCallback موجودة ويمكن استدعاؤها
-          nextSlide();
-        }
-    };
-
-    actionButtons.forEach((button) => {
-      button.addEventListener("click", handleCardAction);
-    });
-
-    /* ===== Floating Background ===== */
-    const layer = document.querySelector(".floating-animation-layer");
-    for (let i = 0; i < 22; i++) {
-      const dot = document.createElement("div");
-      dot.className = "floating-dot";
-      dot.style.left = Math.random() * 100 + "%";
-      dot.style.animationDuration = (10 + Math.random() * 15) + "s";
-      dot.style.animationDelay = (Math.random() * 5) + "s";
-      layer.appendChild(dot);
-    }
-
-    return () => {
-      actionButtons.forEach((button) => {
-        button.removeEventListener("click", handleCardAction);
-      });
-      style.remove();
-    };
-  } catch (err) {
-    console.error("Romantic slide failed:", err);
+    response = await fetch("src/data/cards.json");
+    if (!response.ok) throw new Error(`cards.json failed with ${response.status}`);
+    data = await response.json();
+  } catch (error) {
+    console.error("Cards scene data failed:", error);
     return () => {};
   }
+
+  if (!isCurrent()) return () => {};
+
+  const cards = data.cards;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sceneId = `cards-scene-${Date.now()}`;
+
+  app.innerHTML = `
+    <section class="gift-scene" id="${sceneId}" aria-label="تجربة صندوق الهدية">
+      <div class="gift-backdrop" aria-hidden="true">
+        <span class="backdrop-orb orb-one"></span>
+        <span class="backdrop-orb orb-two"></span>
+        <span class="backdrop-star star-one">✦</span>
+        <span class="backdrop-star star-two">✧</span>
+        <span class="backdrop-star star-three">✦</span>
+      </div>
+
+      <div class="gift-intro" data-view="gift">
+        <p class="gift-kicker">هدية صغيرة من قلبي</p>
+        <h1>عندي إلك هدية صغيرة<br><span>يا أجمل هدايا حياتي 💗</span></h1>
+        <p class="gift-hint">اضغطي على الصندوق لفتح الهدية</p>
+
+        <button class="gift-box-button" type="button" aria-label="فتح صندوق الهدية">
+          <span class="gift-glow" aria-hidden="true"></span>
+          <span class="gift-box" aria-hidden="true">
+            <span class="gift-lid">
+              <span class="gift-lid-top"></span>
+              <span class="gift-ribbon lid-ribbon"></span>
+            </span>
+            <span class="gift-body">
+              <span class="gift-ribbon body-ribbon"></span>
+              <span class="gift-front-highlight"></span>
+            </span>
+            <span class="gift-bow bow-left"></span>
+            <span class="gift-bow bow-right"></span>
+            <span class="gift-bow-knot"></span>
+          </span>
+        </button>
+      </div>
+
+      <div class="envelope-view" data-view="envelopes" hidden>
+        <p class="gift-kicker">اختاري ظرفًا</p>
+        <h2>كل ظرف يحمل رسالة من قلبي</h2>
+        <p class="envelope-hint">افتحي كل رسالة على حدة، ثم عودي لاختيار الرسالة الأخرى</p>
+        <div class="envelope-list" role="list"></div>
+        <p class="envelope-footer">رسالتان صغيرتان، ومشاعر كثيرة 💗</p>
+      </div>
+
+      <div class="message-view" data-view="message" hidden>
+        <article class="message-paper" aria-live="polite">
+          <div class="paper-flower flower-left" aria-hidden="true">✦</div>
+          <div class="paper-flower flower-right" aria-hidden="true">✧</div>
+          <p class="paper-label"></p>
+          <h2 class="paper-title"></h2>
+          <div class="paper-rule" aria-hidden="true"></div>
+          <div class="paper-text"></div>
+          <p class="paper-signature"></p>
+        </article>
+        <div class="message-actions">
+          <button class="message-back" type="button">العودة إلى الأظرف</button>
+          <button class="message-next" type="button" hidden>Next Slide</button>
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById("gift-scene-style")?.remove();
+  const style = document.createElement("style");
+  style.id = "gift-scene-style";
+  style.textContent = `
+    .gift-scene {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100svh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: calc(1.25rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1.25rem + var(--safe-bottom));
+      color: #fff;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 32%, rgba(255, 128, 190, .2), transparent 24%),
+        linear-gradient(145deg, #180b2b 0%, #2e1248 52%, #10091f 100%);
+    }
+
+    .gift-backdrop,
+    .gift-backdrop::before,
+    .gift-backdrop::after {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .gift-backdrop { z-index: -1; overflow: hidden; }
+    .gift-backdrop::before,
+    .gift-backdrop::after {
+      content: "";
+      width: 18rem;
+      height: 18rem;
+      inset: auto;
+      border: 1px solid rgba(255, 182, 213, .12);
+      border-radius: 50%;
+    }
+    .gift-backdrop::before { top: -7rem; left: -6rem; }
+    .gift-backdrop::after { right: -7rem; bottom: -8rem; }
+
+    .backdrop-orb {
+      position: absolute;
+      width: clamp(9rem, 35vw, 20rem);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      filter: blur(45px);
+      opacity: .2;
+    }
+    .orb-one { background: #ec4899; top: 8%; left: 10%; }
+    .orb-two { background: #8b5cf6; right: 8%; bottom: 12%; }
+    .backdrop-star {
+      position: absolute;
+      color: rgba(255, 226, 242, .7);
+      font-size: clamp(.8rem, 3vw, 1.4rem);
+      animation: giftTwinkle 3.5s ease-in-out infinite;
+    }
+    .star-one { top: 19%; left: 17%; }
+    .star-two { top: 27%; right: 15%; animation-delay: 1s; }
+    .star-three { bottom: 23%; left: 21%; animation-delay: 1.8s; }
+
+    .gift-intro,
+    .envelope-view,
+    .message-view {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 46rem);
+    }
+    .gift-intro { display: grid; justify-items: center; gap: .75rem; }
+    .gift-kicker {
+      color: #ffc1df;
+      font-size: clamp(.75rem, 3vw, .95rem);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .gift-intro h1,
+    .envelope-view h2 {
+      margin: 0;
+      line-height: 1.35;
+      font-size: clamp(1.45rem, 7vw, 2.5rem);
+      text-shadow: 0 0 1.5rem rgba(255, 105, 180, .3);
+    }
+    .gift-intro h1 span { color: #ffd2e7; font-size: .78em; }
+    .gift-hint,
+    .envelope-hint,
+    .envelope-footer {
+      color: rgba(255, 255, 255, .7);
+      font-size: clamp(.82rem, 3.5vw, 1rem);
+    }
+
+    .gift-box-button {
+      position: relative;
+      width: min(78vw, 21rem);
+      height: min(58vw, 16rem);
+      margin: .5rem 0 .25rem;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      filter: drop-shadow(0 1.5rem 1.4rem rgba(0,0,0,.32));
+    }
+    .gift-box-button:focus-visible,
+    .envelope-card:focus-visible,
+    .message-actions button:focus-visible {
+      outline: 2px solid #ffd166;
+      outline-offset: 5px;
+    }
+    .gift-box { position: absolute; inset: 18% 8% 8%; transform-style: preserve-3d; }
+    .gift-body {
+      position: absolute;
+      inset: 22% 0 0;
+      border-radius: .6rem .6rem 1.1rem 1.1rem;
+      background: linear-gradient(135deg, #f06aa8, #b83e8b 55%, #7a2d78);
+      box-shadow: inset 0 1rem 2rem rgba(255,255,255,.14), inset 0 -.8rem 1.2rem rgba(39,5,47,.25);
+      transform: perspective(500px) rotateX(-3deg);
+    }
+    .gift-body::after {
+      content: "";
+      position: absolute;
+      inset: auto 6% 7%;
+      height: 1rem;
+      border-radius: 50%;
+      background: rgba(42, 7, 46, .22);
+      filter: blur(8px);
+    }
+    .gift-lid {
+      position: absolute;
+      z-index: 3;
+      inset: 9% -3% auto;
+      height: 31%;
+      border-radius: .55rem;
+      background: linear-gradient(135deg, #ff8fbe, #d958a4 58%, #983a87);
+      box-shadow: inset 0 .6rem 1rem rgba(255,255,255,.2), 0 .35rem .6rem rgba(53, 5, 58, .3);
+      transform-origin: 12% 100%;
+      transition: transform .8s cubic-bezier(.2,.75,.2,1), top .8s cubic-bezier(.2,.75,.2,1);
+    }
+    .gift-ribbon {
+      position: absolute;
+      background: linear-gradient(90deg, #ffd166, #fff0ae, #d99a2b);
+      box-shadow: 0 0 .7rem rgba(255, 209, 102, .35);
+    }
+    .lid-ribbon { inset: 0 43%; }
+    .body-ribbon { inset: 0 43%; z-index: 2; }
+    .gift-front-highlight { position: absolute; inset: 0 0 0 50%; background: rgba(255,255,255,.06); }
+    .gift-bow { position: absolute; z-index: 5; top: -1%; width: 25%; height: 25%; border: .8rem solid #ffd166; filter: drop-shadow(0 .25rem .25rem rgba(0,0,0,.2)); }
+    .bow-left { left: 33%; border-radius: 80% 20% 60% 30%; transform: rotate(-28deg); }
+    .bow-right { right: 33%; border-radius: 20% 80% 30% 60%; transform: rotate(28deg); }
+    .gift-bow-knot { position: absolute; z-index: 6; top: 8%; left: 47%; width: 8%; aspect-ratio: 1; border-radius: 50%; background: #e5ab38; }
+    .gift-glow { position: absolute; inset: 9% 14%; border-radius: 50%; background: #ffacd4; opacity: .18; filter: blur(2.2rem); transition: opacity .6s; }
+
+    .gift-opening .gift-lid { top: -17%; transform: rotate(-17deg) translate(-3%, -8%); }
+    .gift-opening .gift-glow { opacity: .55; animation: giftPulse 1.2s ease-in-out infinite alternate; }
+    .gift-opening .gift-bow { transition: transform .8s cubic-bezier(.2,.75,.2,1); }
+    .gift-opening .bow-left { transform: rotate(-43deg) translate(-.5rem, -.6rem); }
+    .gift-opening .bow-right { transform: rotate(43deg) translate(.5rem, -.6rem); }
+
+    .envelope-view { text-align: center; }
+    .envelope-view h2 { font-size: clamp(1.4rem, 6vw, 2.2rem); margin: .35rem 0; }
+    .envelope-list { display: flex; justify-content: center; gap: clamp(1rem, 6vw, 3rem); margin: clamp(1.3rem, 5vh, 2.5rem) auto; }
+    .envelope-card {
+      position: relative;
+      width: min(39vw, 14rem);
+      min-height: 12rem;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+      transition: transform .35s ease;
+    }
+    .envelope-card:hover { transform: translateY(-.55rem) rotate(-1deg); }
+    .envelope-2:hover { transform: translateY(-.55rem) rotate(1deg); }
+    .envelope-shadow { position: absolute; left: 10%; right: 10%; bottom: 1.8rem; height: 1rem; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(.55rem); }
+    .envelope-body { position: absolute; left: 0; right: 0; top: 1rem; height: 8.5rem; overflow: hidden; border-radius: .55rem; background: linear-gradient(145deg, #ffb9db, #d65aa6); box-shadow: inset 0 0 1rem rgba(255,255,255,.18), 0 .7rem 1.2rem rgba(13,2,24,.3); }
+    .envelope-2 .envelope-body { background: linear-gradient(145deg, #d8b6ff, #8050c8); }
+    .envelope-flap { position: absolute; left: 0; right: 0; top: -.3rem; height: 5rem; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(137,34,103,.25)); transform-origin: top; transition: transform .55s ease; }
+    .envelope-card:hover .envelope-flap { transform: rotateX(18deg); }
+    .envelope-seal { position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.1rem; aspect-ratio: 1; border-radius: 50%; color: #fff5fb; background: #a92872; box-shadow: 0 .2rem .4rem rgba(0,0,0,.24); font-size: 1rem; }
+    .envelope-2 .envelope-seal { background: #6332a5; }
+    .envelope-card-line { position: absolute; left: 10%; right: 10%; bottom: 1.2rem; height: 1px; background: rgba(255,255,255,.35); }
+    .envelope-caption { position: absolute; inset: 10rem 0 auto; display: grid; gap: .25rem; font-size: .78rem; color: rgba(255,255,255,.75); }
+    .envelope-caption strong { color: #ffe0ef; font-size: .95rem; }
+    .envelope-2 .envelope-caption strong { color: #e7d8ff; }
+
+    .message-view { display: grid; justify-items: center; gap: 1rem; max-height: 100%; overflow: auto; padding: .5rem; }
+    .message-paper { position: relative; width: min(100%, 40rem); max-height: min(68dvh, 38rem); overflow: auto; padding: clamp(1.4rem, 5vw, 2.6rem) clamp(1.1rem, 6vw, 3rem); color: #4e2440; text-align: center; border-radius: .35rem; background: linear-gradient(135deg, #fffaf0, #ffeaf3); box-shadow: 0 1.2rem 3rem rgba(0,0,0,.3), inset 0 0 0 1px rgba(177,73,123,.2); transform: rotate(-.6deg); }
+    .paper-label { margin-bottom: .45rem; color: #a34a77; font-size: .72rem; letter-spacing: .16em; }
+    .paper-title { color: #87345f; font-size: clamp(1.35rem, 6vw, 2rem); }
+    .paper-rule { width: 4rem; height: 2px; margin: .8rem auto 1.1rem; background: #d98ab3; }
+    .paper-text { font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.85; }
+    .paper-text p { margin: 0; }
+    .paper-text span { display: block; height: .55rem; }
+    .paper-signature { margin-top: 1.2rem; color: #a13c70; font-size: 1.05rem; font-weight: 700; }
+    .paper-flower { position: absolute; color: #d373a3; opacity: .65; font-size: 1.3rem; }
+    .flower-left { top: 1rem; left: 1rem; }
+    .flower-right { right: 1rem; bottom: 1rem; }
+    .message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+    .message-actions button { min-height: 44px; padding: .7rem 1.25rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); cursor: pointer; }
+    .message-actions .message-back { background: rgba(255,255,255,.12); }
+
+    [hidden] { display: none !important; }
+    .envelopes-enter { animation: envelopeEnter .65s ease both; }
+    .message-enter .message-paper { animation: paperEnter .55s ease both; }
+    @keyframes envelopeEnter { from { opacity: 0; transform: translateY(1rem) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes paperEnter { from { opacity: 0; transform: translateY(1rem) rotate(-3deg) scale(.96); } to { opacity: 1; transform: translateY(0) rotate(-.6deg) scale(1); } }
+    @keyframes giftPulse { from { transform: scale(.9); opacity: .35; } to { transform: scale(1.1); opacity: .65; } }
+    @keyframes giftTwinkle { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+
+    @media (max-width: 480px) {
+      .gift-scene { padding-inline: .75rem; }
+      .gift-box-button { width: min(84vw, 19rem); height: min(61vw, 14rem); }
+      .envelope-list { gap: .65rem; }
+      .envelope-card { width: 44vw; min-height: 11rem; }
+      .envelope-body { height: 7.5rem; }
+      .envelope-caption { top: 9rem; }
+      .message-paper { max-height: 65dvh; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gift-lid, .gift-bow, .gift-glow, .envelope-flap, .envelope-card, .envelopes-enter, .message-enter .message-paper, .backdrop-star { animation: none !important; transition: none !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const scene = document.getElementById(sceneId);
+  const giftIntro = scene.querySelector('[data-view="gift"]');
+  const envelopeView = scene.querySelector('[data-view="envelopes"]');
+  const messageView = scene.querySelector('[data-view="message"]');
+  const giftButton = scene.querySelector(".gift-box-button");
+  const envelopeList = scene.querySelector(".envelope-list");
+  const messageLabel = scene.querySelector(".paper-label");
+  const messageTitle = scene.querySelector(".paper-title");
+  const messageText = scene.querySelector(".paper-text");
+  const messageSignature = scene.querySelector(".paper-signature");
+  const backButton = scene.querySelector(".message-back");
+  const nextButton = scene.querySelector(".message-next");
+  const timers = new Set();
+  let activeCardIndex = null;
+  let isOpen = false;
+  let isCleaned = false;
+
+  const schedule = (callback, delay) => {
+    const timer = window.setTimeout(() => {
+      timers.delete(timer);
+      if (!isCleaned) callback();
+    }, delay);
+    timers.add(timer);
+  };
+
+  const showView = (view) => {
+    giftIntro.hidden = view !== "gift";
+    envelopeView.hidden = view !== "envelopes";
+    messageView.hidden = view !== "message";
+    scene.dataset.view = view;
+  };
+
+  const createEnvelope = (card, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `envelope-card envelope-${index + 1}`;
+    button.dataset.cardIndex = String(index);
+    button.setAttribute("aria-label", `فتح ${card.title}`);
+    button.innerHTML = `
+      <span class="envelope-shadow" aria-hidden="true"></span>
+      <span class="envelope-body" aria-hidden="true">
+        <span class="envelope-flap"></span>
+        <span class="envelope-seal">♥</span>
+        <span class="envelope-card-line"></span>
+      </span>
+      <span class="envelope-caption">
+        <strong>${index === 0 ? "رسالة الأمان" : "رسالة من قلبي"}</strong>
+        <span>اضغطي لفتحها</span>
+      </span>
+    `;
+    return button;
+  };
+
+  cards.forEach((card, index) => envelopeList.appendChild(createEnvelope(card, index)));
+
+  const renderMessage = (index) => {
+    const card = cards[index];
+    activeCardIndex = index;
+    messageLabel.textContent = card.label;
+    messageTitle.textContent = card.title;
+    messageSignature.textContent = card.signature;
+    messageText.replaceChildren();
+
+    card.text.forEach((line, lineIndex) => {
+      if (line === "") {
+        messageText.appendChild(document.createElement("br"));
+      } else {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = line;
+        messageText.appendChild(paragraph);
+      }
+      if (lineIndex < card.text.length - 1 && card.text[lineIndex + 1] === "") {
+        messageText.appendChild(document.createElement("span"));
+      }
+    });
+
+    nextButton.hidden = index !== cards.length - 1;
+    showView("message");
+    if (!reducedMotion) {
+      messageView.classList.remove("message-enter");
+      requestAnimationFrame(() => messageView.classList.add("message-enter"));
+    }
+  };
+
+  const handleGiftOpen = () => {
+    if (isOpen || isCleaned) return;
+    isOpen = true;
+    scene.classList.add("gift-opening");
+    giftButton.setAttribute("aria-label", "صندوق الهدية مفتوح");
+
+    schedule(() => {
+      showView("envelopes");
+      envelopeView.classList.add("envelopes-enter");
+      envelopeView.querySelector("button")?.focus({ preventScroll: true });
+    }, reducedMotion ? 0 : 850);
+  };
+
+  const handleEnvelopeClick = (event) => {
+    const button = event.target.closest("button[data-card-index]");
+    if (!button) return;
+    renderMessage(Number(button.dataset.cardIndex));
+  };
+
+  const handleBack = () => {
+    showView("envelopes");
+    envelopeView.querySelectorAll(".envelope-card")[activeCardIndex || 0]?.focus({ preventScroll: true });
+  };
+
+  const handleNext = () => nextSlide();
+
+  giftButton.addEventListener("click", handleGiftOpen);
+  envelopeList.addEventListener("click", handleEnvelopeClick);
+  backButton.addEventListener("click", handleBack);
+  nextButton.addEventListener("click", handleNext);
+
+  return () => {
+    if (isCleaned) return;
+    isCleaned = true;
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
+    giftButton.removeEventListener("click", handleGiftOpen);
+    envelopeList.removeEventListener("click", handleEnvelopeClick);
+    backButton.removeEventListener("click", handleBack);
+    nextButton.removeEventListener("click", handleNext);
+    style.remove();
+  };
 }
