@@ -136,8 +136,14 @@ export function renderHeartScene({ app, nextSlide }) {
         color: `hsl(${190 + (index % 4) * 22}, 80%, 68%)`
     }));
 
-    function drawBackgroundHearts() {
+    function drawBackgroundHearts(frameScale) {
         backgroundHearts.forEach(heart => {
+            heart.y -= heart.drift * frameScale;
+            if (heart.y < -heart.size * 2) {
+                heart.y = viewportHeight + heart.size * 2;
+                heart.x = Math.random() * viewportWidth;
+            }
+
             const y = heart.y + Math.sin(time * heart.drift + heart.phase) * 8;
             const x = heart.x + Math.cos(time * heart.drift * 0.7 + heart.phase) * 4;
             const pulse = 0.85 + Math.sin(time + heart.phase) * 0.15;
@@ -249,7 +255,7 @@ export function renderHeartScene({ app, nextSlide }) {
         // مسح اللوحة بالكامل مع إبقاء خلفية المشهد الثابتة خلفها.
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, viewportWidth, viewportHeight);
-        drawBackgroundHearts();
+        drawBackgroundHearts(frameScale);
 
         // تحديث ورسم الجسيمات
         particles.forEach((particle, particleIndex) => {
