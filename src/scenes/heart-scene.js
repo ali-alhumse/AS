@@ -77,7 +77,9 @@ export function renderHeartScene({ app, nextSlide }) {
             originalX: point.x,
             originalY: point.y,
             size: 2 + Math.random() * 2,
-            color: `hsl(${330 + Math.random() * 30}, ${80 + Math.random() * 20}%, ${70 + Math.random() * 20}%)`,
+            baseHue: 330 + Math.random() * 30,
+            baseSaturation: 80 + Math.random() * 20,
+            baseLightness: 70 + Math.random() * 20,
             speed: 0.002 + Math.random() * 0.003,
             angle: t,
             orbitRadius: 5 + Math.random() * 15,
@@ -198,6 +200,10 @@ export function renderHeartScene({ app, nextSlide }) {
         glowPhase += 0.03 * frameScale;
         shapeBlend += (targetShapeBlend - shapeBlend) * Math.min(1, 0.12 * frameScale);
 
+        // مسح اللوحة بالكامل مع إبقاء خلفية المشهد الثابتة خلفها.
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+
         // تحديث ورسم الجسيمات
         particles.forEach((particle, particleIndex) => {
             // حركة مدارية حول نقطة القلب الأصلية
@@ -235,19 +241,23 @@ export function renderHeartScene({ app, nextSlide }) {
             // حركة نابضية خفيفة
             const pulse = Math.sin(time + particle.timeOffset) * 0.5 + 0.5;
             const currentSize = particle.size * (0.8 + pulse * 0.2);
+            const displayHue = particle.baseHue + (205 - particle.baseHue) * shapeBlend;
+            const displaySaturation = particle.baseSaturation + (88 - particle.baseSaturation) * shapeBlend;
+            const displayLightness = particle.baseLightness + (68 - particle.baseLightness) * shapeBlend;
+            const displayColor = `hsl(${displayHue}, ${displaySaturation}%, ${displayLightness}%)`;
 
-            // رسم هالة خفيفة مع ترك الأثر السابق خلف الجسيمات.
+            // رسم هالة خفيفة بلون الجسيم الحالي.
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, currentSize * 2, 0, Math.PI * 2);
             ctx.globalAlpha = 0.18;
-            ctx.fillStyle = particle.color;
+            ctx.fillStyle = displayColor;
             ctx.fill();
 
             // نقطة مركزية ساطعة
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, currentSize * 0.4, 0, Math.PI * 2);
             ctx.globalAlpha = 1;
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = shapeBlend > 0.01 ? displayColor : '#ffffff';
             ctx.fill();
         });
 
