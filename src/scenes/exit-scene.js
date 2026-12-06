@@ -277,7 +277,7 @@ export function renderExitScene({ app, onReplay }) {
                 </div>
 
                 <div class="closing-message">
-                    𓆩𝙉𓆪 علوش 💗 نجومي 𓆩𝘼𓆪
+                    𓆩𝙉𓆪 علوش 💗 أسومي 𓆩𝘼𓆪
                 </div>
 
             </div>
