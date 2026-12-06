@@ -46,7 +46,7 @@ export function renderHeartScene({ app, nextSlide }) {
     let centerY = window.innerHeight / 2;
     let heartSize = Math.min(window.innerWidth, window.innerHeight) * 0.4;
     resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', handleResize);
 
     // معادلة القلب البارامترية الصحيحة
     function heartPoint(t, size = 1) {
@@ -85,6 +85,48 @@ export function renderHeartScene({ app, nextSlide }) {
         });
     }
 
+    let letterTargets = [];
+
+    function buildLetterTargets() {
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = 240;
+        sampleCanvas.height = 240;
+        const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        sampleCtx.font = 'bold 190px Arial, sans-serif';
+        sampleCtx.textAlign = 'center';
+        sampleCtx.textBaseline = 'middle';
+        sampleCtx.fillStyle = '#fff';
+        sampleCtx.fillText('A', 120, 124);
+
+        const pixels = sampleCtx.getImageData(0, 0, 240, 240).data;
+        const samples = [];
+        for (let y = 0; y < 240; y += 3) {
+            for (let x = 0; x < 240; x += 3) {
+                if (pixels[(y * 240 + x) * 4 + 3] > 100) {
+                    samples.push({
+                        x: (x - 120) / 120,
+                        y: (y - 120) / 120
+                    });
+                }
+            }
+        }
+
+        letterTargets = particles.map((_, index) => {
+            const sample = samples[(index * samples.length / particles.length) | 0] || { x: 0, y: 0 };
+            return {
+                x: centerX + sample.x * heartSize * 0.42,
+                y: centerY + sample.y * heartSize * 0.42
+            };
+        });
+    }
+
+    buildLetterTargets();
+
+    function handleResize() {
+        resizeCanvas();
+        buildLetterTargets();
+    }
+
     // تفاعل الماوس
     let mouseX = centerX;
     let mouseY = centerY;
@@ -108,10 +150,27 @@ export function renderHeartScene({ app, nextSlide }) {
     const handlePointerLeave = () => {
         mouseX = centerX;
         mouseY = centerY;
-        isInteracting = false;
+        if (!isPointerDown) isInteracting = false;
     };
 
+    const handlePointerDown = (e) => {
+        isPointerDown = true;
+        targetShapeBlend = 1;
+        isInteracting = false;
+        canvas.setPointerCapture?.(e.pointerId);
+    };
+
+    const handlePointerUp = (e) => {
+        isPointerDown = false;
+        targetShapeBlend = 0;
+        canvas.releasePointerCapture?.(e.pointerId);
+    };
+
+    canvas.style.touchAction = 'none';
     canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('pointerdown', handlePointerDown);
+    canvas.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('pointercancel', handlePointerUp);
     canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
     canvas.addEventListener('pointerleave', handlePointerLeave);
 
@@ -121,6 +180,9 @@ export function renderHeartScene({ app, nextSlide }) {
     let lastFrameTime = 0;
     let isActive = true;
     let isVisible = !document.hidden;
+    let shapeBlend = 0;
+    let targetShapeBlend = 0;
+    let isPointerDown = false;
 
     function animate(timestamp) {
         if (!isActive || !isVisible) {
@@ -132,15 +194,12 @@ export function renderHeartScene({ app, nextSlide }) {
         lastFrameTime = timestamp;
         if (!prefersReducedMotion) animationId = requestAnimationFrame(animate);
 
-        // مسح الشاشة بخلفية شفافة
-        ctx.fillStyle = 'rgba(26, 10, 31, 0.08)';
-        ctx.fillRect(0, 0, viewportWidth, viewportHeight);
-
         time += 0.01 * frameScale;
         glowPhase += 0.03 * frameScale;
+        shapeBlend += (targetShapeBlend - shapeBlend) * Math.min(1, 0.12 * frameScale);
 
         // تحديث ورسم الجسيمات
-        particles.forEach(particle => {
+        particles.forEach((particle, particleIndex) => {
             // حركة مدارية حول نقطة القلب الأصلية
             particle.angle += particle.speed * frameScale;
 
@@ -148,17 +207,20 @@ export function renderHeartScene({ app, nextSlide }) {
             const orbitX = Math.cos(particle.angle + particle.timeOffset) * particle.orbitRadius;
             const orbitY = Math.sin(particle.angle + particle.timeOffset) * particle.orbitRadius;
 
-            // الموضع المستهدف (القلب + مدار)
+            // الموضع المستهدف للقلب مع مدار خفيف
             const targetPoint = heartPoint(particle.angle, 0.8);
-            const targetX = targetPoint.x + orbitX;
-            const targetY = targetPoint.y + orbitY;
+            const heartTargetX = targetPoint.x + orbitX;
+            const heartTargetY = targetPoint.y + orbitY;
+            const letterTarget = letterTargets[particleIndex] || { x: centerX, y: centerY };
+            const targetX = heartTargetX + (letterTarget.x - heartTargetX) * shapeBlend;
+            const targetY = heartTargetY + (letterTarget.y - heartTargetY) * shapeBlend;
 
-            // تأثير الماوس
+            // تأثير المؤشر أثناء العودة إلى القلب فقط
             const dx = particle.x - mouseX;
             const dy = particle.y - mouseY;
             const distance = Math.sqrt(dx * dx + dy * dy);
 
-            if (isInteracting && distance < 100) {
+            if (isInteracting && !isPointerDown && shapeBlend < 0.15 && distance < 100) {
                 const force = (100 - distance) / 100;
                 const angle = Math.atan2(dy, dx);
 
@@ -174,7 +236,7 @@ export function renderHeartScene({ app, nextSlide }) {
             const pulse = Math.sin(time + particle.timeOffset) * 0.5 + 0.5;
             const currentSize = particle.size * (0.8 + pulse * 0.2);
 
-            // رسم هالة خفيفة دون إنشاء تدرج جديد لكل جسيم في كل إطار.
+            // رسم هالة خفيفة مع ترك الأثر السابق خلف الجسيمات.
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, currentSize * 2, 0, Math.PI * 2);
             ctx.globalAlpha = 0.18;
@@ -191,12 +253,8 @@ export function renderHeartScene({ app, nextSlide }) {
 
         ctx.globalAlpha = 1;
 
-        drawLetterA();
-
-        // رسم خطوط بين الجسيمات القريبة
-        if (!isInteracting) {
-            drawConnections();
-        }
+        // رسم خطوط بين الجسيمات القريبة في الشكلين.
+        drawConnections();
     }
 
     function handleVisibilityChange() {
@@ -273,9 +331,12 @@ export function renderHeartScene({ app, nextSlide }) {
     const handleNext = () => {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
-        window.removeEventListener('resize', resizeCanvas);
+        window.removeEventListener('resize', handleResize);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
         canvas.removeEventListener('pointermove', handlePointerMove);
+        canvas.removeEventListener('pointerdown', handlePointerDown);
+        canvas.removeEventListener('pointerup', handlePointerUp);
+        canvas.removeEventListener('pointercancel', handlePointerUp);
         canvas.removeEventListener('touchmove', handleTouchMove);
         canvas.removeEventListener('pointerleave', handlePointerLeave);
         nextButton.removeEventListener('click', handleNext);
@@ -286,9 +347,12 @@ export function renderHeartScene({ app, nextSlide }) {
     return () => {
         isActive = false;
         if (animationId !== null) cancelAnimationFrame(animationId);
-        window.removeEventListener('resize', resizeCanvas);
+        window.removeEventListener('resize', handleResize);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
         canvas.removeEventListener('pointermove', handlePointerMove);
+        canvas.removeEventListener('pointerdown', handlePointerDown);
+        canvas.removeEventListener('pointerup', handlePointerUp);
+        canvas.removeEventListener('pointercancel', handlePointerUp);
         canvas.removeEventListener('touchmove', handleTouchMove);
         canvas.removeEventListener('pointerleave', handlePointerLeave);
         nextButton.removeEventListener('click', handleNext);
