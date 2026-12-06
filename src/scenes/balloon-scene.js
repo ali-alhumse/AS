@@ -27,7 +27,7 @@ export function renderBalloonScene({ app, nextSlide }) {
         hw = w / 2,
         hh = h / 2,
         opts = {
-        strings: ["HAPPY", "BIRTHDAY!", "ASSOUMY"],
+        strings: ["HAPPY", "BIRTHDAY!", "assoumy"],
         charSize: 30,
         charSpacing: 35,
         lineHeight: 40,
