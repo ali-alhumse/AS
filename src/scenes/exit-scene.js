@@ -65,10 +65,10 @@ export function renderExitScene({ app, onReplay }) {
                     flex-direction: column;
                     justify-content: center;
                     align-items: center;
-                    padding: 2rem 0;
+                    padding: 1rem 0;
                     overflow-y: auto;
-                    max-height: 50vh;
-                    margin-bottom: 1.5rem;
+                    max-height: min(62dvh, 42rem);
+                    margin-bottom: 0.75rem;
                 }
 
                 .messages-container::-webkit-scrollbar {
@@ -87,12 +87,13 @@ export function renderExitScene({ app, onReplay }) {
 
                 .message {
                     font-size: clamp(1rem, 4vw, 1.5rem);
-                    line-height: 1.65;
+                    line-height: 1.5;
                     overflow-wrap: anywhere;
                     text-align: center;
                     max-width: 700px;
-                    margin: 1.5rem 0;
-                    padding: 1.5rem;
+                    width: min(100%, 700px);
+                    margin: 0.5rem 0;
+                    padding: 0.85rem 1rem;
                     border-radius: 15px;
                     background: rgba(255, 255, 255, 0.05);
                     backdrop-filter: blur(5px);
@@ -118,9 +119,9 @@ export function renderExitScene({ app, onReplay }) {
                 .closing-message {
                     text-align: center;
                     font-size: clamp(1.25rem, 6vw, 2rem);
-                    margin: 1.5rem 0;
+                    margin: 0.75rem 0;
                     overflow-wrap: anywhere;
-                    padding: 1.5rem;
+                    padding: 1rem;
                     border-radius: 15px;
                     background: rgba(255, 255, 255, 0.05);
                     backdrop-filter: blur(5px);
