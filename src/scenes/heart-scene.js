@@ -116,8 +116,8 @@ export function renderHeartScene({ app, nextSlide }) {
         letterTargets = particles.map((_, index) => {
             const sample = samples[(index * samples.length / particles.length) | 0] || { x: 0, y: 0 };
             return {
-                x: centerX + sample.x * heartSize * 0.48,
-                y: centerY + sample.y * heartSize * 0.48
+                x: centerX + sample.x * heartSize * 0.56,
+                y: centerY + sample.y * heartSize * 0.56
             };
         });
     }
@@ -296,7 +296,7 @@ export function renderHeartScene({ app, nextSlide }) {
             // رسم هالة خفيفة بلون الجسيم الحالي.
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, currentSize * 3, 0, Math.PI * 2);
-            ctx.globalAlpha = 0.14;
+            ctx.globalAlpha = 0.14 * (1 - shapeBlend);
             ctx.fillStyle = displayColor;
             ctx.fill();
 
