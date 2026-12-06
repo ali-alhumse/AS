@@ -1,364 +1,265 @@
+import * as THREE from '../../vendor/three/three.module.js';
+import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
+
+const MODEL_URL = './assets/models/cake-3d/scene.gltf';
+
 export function renderCakeScene({ app, nextSlide }) {
-    console.log("Cake slide loaded");
-
-    app.innerHTML = `
-
-        <div class="scene-viewport cake-viewport" style="
-             background: linear-gradient(135deg, #FFF5F8 0%, #FFE0ED 40%, #FFD1DC 70%, #FFC8DD 100%);
-             display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <canvas id="cakeCanvas"></canvas>
-            <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>
-
-                <i class="fa-solid fa-arrow-right"></i>
-                 Continue
-            </button>
-          <p class="cake-hint">أسومتي اضغطي على النار اللي فوق الشموع</p>
+  app.innerHTML = `
+    <div class="scene-viewport cake-viewport">
+      <canvas id="cakeCanvas" aria-label="مشهد كيكة عيد الميلاد ثلاثية الأبعاد"></canvas>
+      <div class="cake-fallback" id="cakeFallback" hidden>
+        <div class="cake-fallback-art" aria-hidden="true">
+          <span class="fallback-candle c1"></span><span class="fallback-candle c2"></span><span class="fallback-candle c3"></span><span class="fallback-candle c4"></span><span class="fallback-candle c5"></span>
+          <div class="fallback-layer layer-top"></div><div class="fallback-layer layer-middle"></div><div class="fallback-layer layer-bottom"></div>
         </div>
-    `;
+        <p>تعذر تشغيل العرض ثلاثي الأبعاد، لذلك أظهرنا نسخة احتياطية لطيفة من الكيكة.</p>
+      </div>
+      <p class="cake-hint" id="cakeHint">أسومتي، أطفئي الشموع وتمنّي أمنية 💗</p>
+      <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>تابعي المفاجأة يا أسومتي ✨</button>
+    </div>
+  `;
 
-    const canvas = document.getElementById('cakeCanvas');
-    const ctx = canvas.getContext('2d');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const viewport = app.querySelector('.cake-viewport');
+  const canvas = app.querySelector('#cakeCanvas');
+  const fallback = app.querySelector('#cakeFallback');
+  const nextButton = app.querySelector('#nextFromCake');
+  const hint = app.querySelector('#cakeHint');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let model = null;
+  let animationId = null;
+  let disposed = false;
+  let loaded = false;
+  let candles = [];
+  let hitTargets = [];
+  let lastTime = 0;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
 
-    // Set canvas size to be responsive
-    let logicalWidth = 1;
-    let logicalHeight = 1;
-    let pixelRatio = 1;
+  function showFallback(error) {
+    if (disposed) return;
+    console.warn('Cake 3D unavailable; using fallback art.', error);
+    canvas.hidden = true;
+    fallback.hidden = false;
+  }
 
-    function resizeCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        logicalWidth = Math.max(1, rect.width);
-        logicalHeight = Math.max(1, rect.height);
-        pixelRatio = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(logicalWidth * pixelRatio);
-        canvas.height = Math.round(logicalHeight * pixelRatio);
-        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  function setMessageVisible() {
+    hint.textContent = 'Happy Birthday, My Love 💗 — كل عام وأنتِ أجمل أقداري وأحلى تفاصيل حياتي';
+    hint.classList.add('cake-hint-celebration');
+    nextButton.hidden = false;
+    nextButton.style.display = 'flex';
+    canvas.style.pointerEvents = 'none';
+    viewport.style.pointerEvents = 'none';
+    nextButton.style.pointerEvents = 'auto';
+  }
+
+  function extinguishCandle(candle) {
+    if (!candle.lit || disposed) return;
+    candle.lit = false;
+    candle.flame.visible = false;
+    candle.glow.visible = false;
+    candle.light.visible = false;
+    candle.body.material.emissiveIntensity = 0.08;
+    const smoke = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xd8c6dc, transparent: true, opacity: 0.55 })
+    );
+    smoke.position.copy(candle.flame.position).add(candle.group.position);
+    smoke.position.y += 0.05;
+    scene.add(smoke);
+    candle.smoke = smoke;
+    if (candles.every((item) => !item.lit)) setMessageVisible();
+  }
+
+  function pointerDown(event) {
+    if (!renderer || !loaded || !hitTargets.length) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(hitTargets, false);
+    const raycastCandle = hits.find(({ object }) => object.userData.candle?.lit)?.object.userData.candle;
+    const nearest = candles
+      .filter((candle) => candle.lit)
+      .map((candle) => {
+        const point = candle.group.getWorldPosition(new THREE.Vector3()).project(camera);
+        const screenX = rect.left + ((point.x + 1) / 2) * rect.width;
+        const screenY = rect.top + ((1 - point.y) / 2) * rect.height;
+        return { candle, distance: Math.hypot(event.clientX - screenX, event.clientY - screenY) };
+      })
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (nearest && nearest.distance < 72) extinguishCandle(nearest.candle);
+    else if (raycastCandle) extinguishCandle(raycastCandle);
+  }
+
+  function resize() {
+    if (!renderer || !camera) return;
+    const width = Math.max(1, viewport.clientWidth);
+    const height = Math.max(1, viewport.clientHeight);
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    camera.aspect = width / height;
+    camera.position.z = camera.aspect < 0.8 ? 7.2 : 5.1;
+    camera.updateProjectionMatrix();
+  }
+
+  function buildCandle(index, topY, width, depth) {
+    const group = new THREE.Group();
+    const x = (index - 2) * 0.31;
+    const z = index % 2 === 0 ? 0.08 : -0.08;
+    group.position.set(x, topY + 0.22, z);
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.42, 16),
+      new THREE.MeshStandardMaterial({ color: index % 2 ? 0xf2b7d4 : 0xffd992, roughness: 0.38, metalness: 0.05, emissive: 0x3b102d, emissiveIntensity: 0.15 })
+    );
+    group.add(body);
+    const flame = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.98 })
+    );
+    flame.scale.set(0.65, 1.45, 0.65);
+    flame.position.y = 0.29;
+    group.add(flame);
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff8a54, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending })
+    );
+    glow.position.copy(flame.position);
+    group.add(glow);
+    const light = new THREE.PointLight(0xff9b58, 0.55, 1.25, 2);
+    light.position.copy(flame.position);
+    group.add(light);
+    const hitArea = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 8, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitArea.position.copy(flame.position);
+    group.add(hitArea);
+    const candle = { group, body, flame, glow, light, smoke: null, lit: true };
+    body.userData.candle = candle;
+    hitArea.userData.candle = candle;
+    hitTargets.push(hitArea);
+    candles.push(candle);
+    scene.add(group);
+  }
+
+  function setupModel(gltf) {
+    if (disposed) {
+      gltf.scene.traverse((object) => object.geometry?.dispose());
+      return;
     }
+    model = gltf.scene;
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const maxDimension = Math.max(size.x, size.y, size.z) || 1;
+    model.position.sub(center);
+    model.scale.setScalar(3.05 / maxDimension);
+    model.position.y = -0.72;
+    model.traverse((object) => {
+      if (!object.isMesh) return;
+      object.castShadow = false;
+      object.receiveShadow = true;
+      if (object.material) object.material.roughness = Math.min(0.72, object.material.roughness ?? 0.55);
+    });
+    scene.add(model);
+    const normalizedBounds = new THREE.Box3().setFromObject(model);
+    const normalizedSize = normalizedBounds.getSize(new THREE.Vector3());
+    for (let i = 0; i < 5; i += 1) buildCandle(i, normalizedBounds.max.y, normalizedSize.x, normalizedSize.z);
+    loaded = true;
+    resize();
+  }
 
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+  function animate(time) {
+    if (disposed || !renderer || !scene || !camera) return;
+    const delta = Math.min(50, lastTime ? time - lastTime : 16.67);
+    lastTime = time;
+    const seconds = time / 1000;
+    if (!prefersReducedMotion && model) model.rotation.y = Math.sin(seconds * 0.22) * 0.045;
+    candles.forEach((candle, index) => {
+      if (candle.lit) {
+        const flicker = 1 + Math.sin(seconds * 9 + index) * 0.12;
+        candle.flame.scale.set(0.65 * flicker, 1.45 * (2 - flicker), 0.65 * flicker);
+        candle.glow.scale.setScalar(0.92 + Math.sin(seconds * 7 + index) * 0.12);
+      }
+      if (candle.smoke) {
+        candle.smoke.position.y += delta * 0.00004;
+        candle.smoke.material.opacity = Math.max(0, candle.smoke.material.opacity - delta * 0.00008);
+      }
+    });
+    renderer.render(scene, camera);
+    if (!prefersReducedMotion) animationId = requestAnimationFrame(animate);
+  }
 
-    // Cake and candle state
-    const candles = [
-        { x: 0.3, lit: true, opacity: 1, flameOffset: 0 },
-        { x: 0.42, lit: true, opacity: 1, flameOffset: 0.5 },
-        { x: 0.54, lit: true, opacity: 1, flameOffset: 1 },
-        { x: 0.66, lit: true, opacity: 1, flameOffset: 1.5 },
-        { x: 0.78, lit: true, opacity: 1, flameOffset: 2 }
-    ];
-
-    let messageOpacity = 0;
-    let messageGlow = 0;
-    let time = 0;
-    let allCandlesOut = false;
-
-    // Draw the elegant cake with new colors
-    function drawCake() {
-        const centerX = logicalWidth / 2;
-        const cakeWidth = logicalWidth * 0.5;
-        const cakeLeft = centerX - cakeWidth / 2;
-
-        // Bottom layer - لون كريمي فاتح
-        ctx.fillStyle = '#FFF0F6';
-        ctx.beginPath();
-        drawRoundedRect(ctx, cakeLeft, logicalHeight * 0.55, cakeWidth, logicalHeight * 0.12, [0, 0, 8, 8]);
-        ctx.fill();
-
-        // Middle layer - لون خوخي ناعم
-        ctx.fillStyle = '#FFD1DC';
-        ctx.beginPath();
-        drawRoundedRect(ctx, cakeLeft + cakeWidth * 0.08, logicalHeight * 0.48, cakeWidth * 0.84, logicalHeight * 0.12, [0, 0, 6, 6]);
-        ctx.fill();
-
-        // Top layer - لون وردي مشع
-        ctx.fillStyle = '#FF8FA3';
-        ctx.beginPath();
-        drawRoundedRect(ctx, cakeLeft + cakeWidth * 0.15, logicalHeight * 0.41, cakeWidth * 0.7, logicalHeight * 0.12, [8, 8, 4, 4]);
-        ctx.fill();
-
-        // "20 years" text on cake
-        ctx.fillStyle = '#ff69b4';
-        ctx.font = `${logicalWidth * 0.04}px Georgia, serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('21 years', centerX, logicalHeight * 0.47);
+  function handleVisibility() {
+    if (document.hidden) {
+      if (animationId !== null) cancelAnimationFrame(animationId);
+      animationId = null;
+    } else if (!prefersReducedMotion && !disposed && renderer) {
+      lastTime = performance.now();
+      animationId = requestAnimationFrame(animate);
     }
+  }
 
-    // Helper function to draw rounded rectangles
-    function drawRoundedRect(ctx, x, y, width, height, radius) {
-        if (typeof radius === 'number') {
-            radius = [radius, radius, radius, radius];
-        }
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x160d29);
+    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(0, 0.62, 5.1);
+    camera.lookAt(0, 0.1, 0);
+    scene.add(new THREE.HemisphereLight(0xffd8ed, 0x211535, 2.1));
+    const keyLight = new THREE.DirectionalLight(0xffd4b0, 3.2);
+    keyLight.position.set(-3, 5, 4);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0xc48cff, 3.5, 8);
+    rimLight.position.set(2, 1.8, -2.5);
+    scene.add(rimLight);
+    resize();
+    canvas.addEventListener('pointerdown', pointerDown);
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', handleVisibility);
+    new GLTFLoader().load(MODEL_URL, setupModel, undefined, showFallback);
+    if (!prefersReducedMotion) animationId = requestAnimationFrame(animate);
+    else renderer.render(scene, camera);
+  } catch (error) {
+    showFallback(error);
+  }
 
-        ctx.moveTo(x + radius[0], y);
-        ctx.lineTo(x + width - radius[1], y);
-        ctx.quadraticCurveTo(x + width, y, x + width, y + radius[1]);
-        ctx.lineTo(x + width, y + height - radius[2]);
-        ctx.quadraticCurveTo(x + width, y + height, x + width - radius[2], y + height);
-        ctx.lineTo(x + radius[3], y + height);
-        ctx.quadraticCurveTo(x, y + height, x, y + height - radius[3]);
-        ctx.lineTo(x, y + radius[0]);
-        ctx.quadraticCurveTo(x, y, x + radius[0], y);
-        ctx.closePath();
-    }
+  function handleNext() {
+    if (disposed) return;
+    cleanup();
+    nextSlide();
+  }
+  nextButton.addEventListener('click', handleNext);
 
-    // Draw candles
-    function drawCandles() {
-        const centerX = logicalWidth / 2;
-        const cakeWidth = logicalWidth * 0.5;
-        const candleY = logicalHeight * 0.41;
+  function cleanup() {
+    if (disposed) return;
+    disposed = true;
+    if (animationId !== null) cancelAnimationFrame(animationId);
+    canvas.removeEventListener('pointerdown', pointerDown);
+    window.removeEventListener('resize', resize);
+    document.removeEventListener('visibilitychange', handleVisibility);
+    nextButton.removeEventListener('click', handleNext);
+    scene?.traverse((object) => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => { material.map?.dispose(); material.dispose(); });
+      }
+    });
+    renderer?.dispose();
+    renderer = null;
+    scene = null;
+    model = null;
+    candles = [];
+    hitTargets = [];
+  }
 
-        candles.forEach((candle, index) => {
-            const x = centerX - cakeWidth / 2 + cakeWidth * candle.x;
-
-            // Candle stick
-            ctx.fillStyle = candle.lit ? '#ffb3d9' : '#d4a5bb';
-            ctx.fillRect(x - 2, candleY - 35, 4, 35);
-
-            // Decorative stripe on candle
-            ctx.fillStyle = '#ff87c7';
-            ctx.fillRect(x - 2, candleY - 15, 4, 3);
-
-            // Flame
-            if (candle.lit && candle.opacity > 0) {
-                const flicker = Math.sin(time * 3 + candle.flameOffset) * 2;
-                const flameY = candleY - 38 + flicker;
-
-                // Glow effect
-                const gradient = ctx.createRadialGradient(x, flameY, 0, x, flameY, 15);
-                gradient.addColorStop(0, `rgba(255, 200, 100, ${candle.opacity * 0.6})`);
-                gradient.addColorStop(0.5, `rgba(255, 150, 80, ${candle.opacity * 0.3})`);
-                gradient.addColorStop(1, `rgba(255, 150, 80, 0)`);
-                ctx.fillStyle = gradient;
-                ctx.beginPath();
-                ctx.arc(x, flameY, 15, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Flame shape
-                ctx.fillStyle = `rgba(255, 180, 100, ${candle.opacity})`;
-                ctx.beginPath();
-                ctx.moveTo(x, flameY - 8);
-                ctx.bezierCurveTo(x - 4, flameY - 4, x - 4, flameY + 2, x, flameY + 4);
-                ctx.bezierCurveTo(x + 4, flameY + 2, x + 4, flameY - 4, x, flameY - 8);
-                ctx.fill();
-
-                // Inner flame
-                ctx.fillStyle = `rgba(255, 220, 150, ${candle.opacity})`;
-                ctx.beginPath();
-                ctx.ellipse(x, flameY, 2, 4, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        });
-    }
-
-    // Draw birthday message
-    function drawMessage() {
-        if (messageOpacity > 0) {
-            const centerX = logicalWidth / 2;
-            const messageY = logicalHeight * 0.28;
-
-            // Glow effect
-            ctx.shadowBlur = 20 + messageGlow * 10;
-            ctx.shadowColor = `rgba(255, 179, 217, ${messageOpacity * 0.8})`;
-
-            // Main message with gradient
-            const gradient = ctx.createLinearGradient(
-                centerX - 150, messageY,
-                centerX + 150, messageY + 30
-            );
-            gradient.addColorStop(0, '#ff69b4');
-            gradient.addColorStop(0.5, '#ff1493');
-            gradient.addColorStop(1, '#ff0066');
-
-            ctx.fillStyle = gradient;
-            ctx.font = `bold ${logicalWidth * 0.055}px 'Georgia', 'Segoe UI', serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('Happy Birthday', centerX, messageY);
-            ctx.fillText('My Love', centerX, messageY + logicalWidth * 0.07);
-
-            ctx.shadowBlur = 0;
-        }
-    }
-
-    let cakeAnimationId = null;
-    let lastFrameTime = 0;
-    let isVisible = !document.hidden;
-
-    // Animation loop uses elapsed time so candle fade and glow are stable across refresh rates.
-    function animateCake(timestamp) {
-        if (!isVisible) {
-            cakeAnimationId = null;
-            return;
-        }
-        const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
-        const frameScale = deltaMs / 16.67;
-        lastFrameTime = timestamp;
-        time += deltaMs / 1000;
-
-        // Clear canvas
-        ctx.clearRect(0, 0, logicalWidth, logicalHeight);
-
-        // Draw components
-        drawCake();
-        drawCandles();
-
-        // Check if all candles are out
-        const allOut = candles.every(c => !c.lit);
-        if (allOut && !allCandlesOut) {
-            allCandlesOut = true;
-        }
-
-        // Animate message
-        if (allCandlesOut) {
-            if (messageOpacity < 1) {
-                messageOpacity += 0.015 * frameScale;
-                messageGlow = Math.sin(time * 2) * 0.5 + 0.5;
-            } else {
-                messageGlow = Math.sin(time * 2) * 0.5 + 0.5;
-                // Show next button
-                const nextButton = document.getElementById('nextFromCake');
-                if (nextButton) {
-                    nextButton.hidden = false;
-                    nextButton.style.display = 'flex';
-                }
-            }
-        }
-
-        drawMessage();
-
-        // Fade out candles
-        candles.forEach(candle => {
-            if (!candle.lit && candle.opacity > 0) {
-                candle.opacity -= 0.02 * frameScale;
-                if (candle.opacity < 0) candle.opacity = 0;
-            }
-        });
-
-        if (!prefersReducedMotion) cakeAnimationId = requestAnimationFrame(animateCake);
-    }
-
-    function handleVisibilityChange() {
-        isVisible = !document.hidden;
-        if (isVisible && cakeAnimationId === null && !prefersReducedMotion) {
-            lastFrameTime = performance.now();
-            cakeAnimationId = requestAnimationFrame(animateCake);
-        }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    // Handle interaction - FIXED VERSION
-    function handleInteraction(x, y) {
-        const centerX = logicalWidth / 2;
-        const cakeWidth = logicalWidth * 0.5;
-        const candleY = logicalHeight * 0.41;
-
-        candles.forEach(candle => {
-            const candleX = centerX - cakeWidth / 2 + cakeWidth * candle.x;
-
-            // Calculate distance from click to candle flame position
-            const distance = Math.sqrt(Math.pow(x - candleX, 2) + Math.pow(y - (candleY - 38), 2));
-
-            if (distance < 32 && candle.lit) {
-                candle.lit = false;
-                console.log("🔥 Candle blown!");
-            }
-        });
-
-        if (prefersReducedMotion && candles.every(candle => !candle.lit)) {
-            allCandlesOut = true;
-            messageOpacity = 1;
-            const nextButton = document.getElementById('nextFromCake');
-            if (nextButton) {
-                nextButton.hidden = false;
-                nextButton.style.display = 'flex';
-            }
-        }
-    }
-
-    // Pointer interaction works for mouse, touch, and pen without duplicate events.
-    const handlePointerDown = (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = logicalWidth / rect.width;
-        const scaleY = logicalHeight / rect.height;
-
-        const x = (e.clientX - rect.left) * scaleX;
-        const y = (e.clientY - rect.top) * scaleY;
-
-        handleInteraction(x, y);
-    };
-    canvas.addEventListener('pointerdown', handlePointerDown);
-
-    // Add visual feedback when hovering over candles
-    const handlePointerMove = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = logicalWidth / rect.width;
-        const scaleY = logicalHeight / rect.height;
-
-        const x = (e.clientX - rect.left) * scaleX;
-        const y = (e.clientY - rect.top) * scaleY;
-
-        const centerX = logicalWidth / 2;
-        const cakeWidth = logicalWidth * 0.5;
-        const candleY = logicalHeight * 0.41;
-
-        let isOverCandle = false;
-        candles.forEach(candle => {
-            if (candle.lit) {
-                const candleX = centerX - cakeWidth / 2 + cakeWidth * candle.x;
-                const distance = Math.sqrt(Math.pow(x - candleX, 2) + Math.pow(y - (candleY - 38), 2));
-
-                if (distance < 32) {
-                    isOverCandle = true;
-                }
-            }
-        });
-
-        // Change cursor when over candle
-        canvas.style.cursor = isOverCandle ? 'pointer' : 'default';
-    };
-    canvas.addEventListener('pointermove', handlePointerMove);
-
-    // Start animation; reduced-motion users receive a stable frame without a continuous loop.
-    animateCake(performance.now());
-
-    // Add roundRect method if not exists
-    if (!CanvasRenderingContext2D.prototype.roundRect) {
-        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
-            if (w < 2 * r) r = w / 2;
-            if (h < 2 * r) r = h / 2;
-            this.beginPath();
-            this.moveTo(x + r, y);
-            this.arcTo(x + w, y, x + w, y + h, r);
-            this.arcTo(x + w, y + h, x, y + h, r);
-            this.arcTo(x, y + h, x, y, r);
-            this.arcTo(x, y, x + w, y, r);
-            this.closePath();
-            return this;
-        };
-    }
-
-    // Next button event listener
-    const nextButton = document.getElementById('nextFromCake');
-    const handleNext = () => {
-        if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
-        window.removeEventListener('resize', resizeCanvas);
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-        canvas.removeEventListener('pointerdown', handlePointerDown);
-        canvas.removeEventListener('pointermove', handlePointerMove);
-        nextButton.removeEventListener('click', handleNext);
-        nextSlide();
-    };
-    nextButton.addEventListener('click', handleNext);
-
-    return () => {
-        if (cakeAnimationId !== null) cancelAnimationFrame(cakeAnimationId);
-        window.removeEventListener('resize', resizeCanvas);
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-        canvas.removeEventListener('pointerdown', handlePointerDown);
-        canvas.removeEventListener('pointermove', handlePointerMove);
-        nextButton.removeEventListener('click', handleNext);
-    };
+  return cleanup;
 }
