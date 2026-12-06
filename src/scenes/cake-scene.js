@@ -28,6 +28,7 @@ export function renderCakeScene({ app, nextSlide }) {
   let renderer = null;
   let scene = null;
   let camera = null;
+  let cakeStage = null;
   let model = null;
   let animationId = null;
   let disposed = false;
@@ -68,7 +69,7 @@ export function renderCakeScene({ app, nextSlide }) {
     );
     smoke.position.copy(candle.flame.position).add(candle.group.position);
     smoke.position.y += 0.05;
-    scene.add(smoke);
+    cakeStage.add(smoke);
     candle.smoke = smoke;
     if (candles.every((item) => !item.lit)) setMessageVisible();
   }
@@ -101,7 +102,9 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     camera.aspect = width / height;
-    camera.position.z = camera.aspect < 0.8 ? 7.2 : 5.1;
+    camera.position.z = camera.aspect < 0.8 ? 8.1 : 5.9;
+    camera.position.y = camera.aspect < 0.8 ? 1.8 : 1.45;
+    camera.lookAt(0, -0.18, 0);
     camera.updateProjectionMatrix();
   }
 
@@ -142,7 +145,7 @@ export function renderCakeScene({ app, nextSlide }) {
     hitArea.userData.candle = candle;
     hitTargets.push(hitArea);
     candles.push(candle);
-    scene.add(group);
+    cakeStage.add(group);
   }
 
   function setupModel(gltf) {
@@ -156,15 +159,15 @@ export function renderCakeScene({ app, nextSlide }) {
     const center = bounds.getCenter(new THREE.Vector3());
     const maxDimension = Math.max(size.x, size.y, size.z) || 1;
     model.position.sub(center);
-    model.scale.setScalar(3.05 / maxDimension);
-    model.position.y = -0.72;
+    model.scale.setScalar(2.55 / maxDimension);
+    model.position.y = -0.3;
     model.traverse((object) => {
       if (!object.isMesh) return;
       object.castShadow = false;
       object.receiveShadow = true;
       if (object.material) object.material.roughness = Math.min(0.72, object.material.roughness ?? 0.55);
     });
-    scene.add(model);
+    cakeStage.add(model);
     const normalizedBounds = new THREE.Box3().setFromObject(model);
     const normalizedSize = normalizedBounds.getSize(new THREE.Vector3());
     for (let i = 0; i < 5; i += 1) buildCandle(i, normalizedBounds.max.y, normalizedSize.x, normalizedSize.z);
@@ -177,7 +180,9 @@ export function renderCakeScene({ app, nextSlide }) {
     const delta = Math.min(50, lastTime ? time - lastTime : 16.67);
     lastTime = time;
     const seconds = time / 1000;
-    if (!prefersReducedMotion && model) model.rotation.y = Math.sin(seconds * 0.22) * 0.045;
+    if (!prefersReducedMotion && cakeStage) {
+      cakeStage.rotation.y = -0.1 + Math.sin(seconds * 0.22) * 0.045;
+    }
     candles.forEach((candle, index) => {
       if (candle.lit) {
         const flicker = 1 + Math.sin(seconds * 9 + index) * 0.12;
@@ -207,19 +212,28 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.04;
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x160d29);
-    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-    camera.position.set(0, 0.62, 5.1);
-    camera.lookAt(0, 0.1, 0);
-    scene.add(new THREE.HemisphereLight(0xffd8ed, 0x211535, 2.1));
+    cakeStage = new THREE.Group();
+    cakeStage.rotation.x = -0.025;
+    scene.add(cakeStage);
+    camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.set(0.26, 1.8, 8.1);
+    camera.lookAt(0, -0.18, 0);
+    scene.add(new THREE.HemisphereLight(0xffd8ed, 0x211535, 1.65));
     const keyLight = new THREE.DirectionalLight(0xffd4b0, 3.2);
-    keyLight.position.set(-3, 5, 4);
+    keyLight.position.set(-3.5, 5.5, 4.5);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0xc48cff, 3.5, 8);
-    rimLight.position.set(2, 1.8, -2.5);
+    const fillLight = new THREE.DirectionalLight(0xff9dcc, 1.15);
+    fillLight.position.set(4, 2.4, 2.5);
+    scene.add(fillLight);
+    const rimLight = new THREE.PointLight(0xb982ff, 2.2, 8);
+    rimLight.position.set(2.5, 2.2, -3);
     scene.add(rimLight);
+    const cakeLight = new THREE.PointLight(0xffb46b, 1.15, 3.4);
+    cakeLight.position.set(0, 1.35, 2.1);
+    scene.add(cakeLight);
     resize();
     canvas.addEventListener('pointerdown', pointerDown);
     window.addEventListener('resize', resize);
@@ -256,6 +270,7 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer?.dispose();
     renderer = null;
     scene = null;
+    cakeStage = null;
     model = null;
     candles = [];
     hitTargets = [];
