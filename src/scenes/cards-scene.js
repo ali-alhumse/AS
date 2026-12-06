@@ -56,6 +56,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
         <p class="envelope-hint">افتحي كل رسالة على حدة، ثم عودي لاختيار الرسالة الأخرى</p>
         <div class="envelope-list" role="list"></div>
         <p class="envelope-footer">رسالتان صغيرتان، ومشاعر كثيرة 💗</p>
+        <button class="envelope-next" type="button">المشهد التالي</button>
       </div>
 
       <div class="message-view" data-view="message" hidden>
@@ -92,6 +93,9 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       padding: calc(1.25rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1.25rem + var(--safe-bottom));
       color: #fff;
       text-align: center;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
       background:
         radial-gradient(circle at 50% 32%, rgba(255, 128, 190, .2), transparent 24%),
         linear-gradient(145deg, #180b2b 0%, #2e1248 52%, #10091f 100%);
@@ -270,6 +274,8 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .envelope-caption { position: absolute; inset: 10rem 0 auto; display: grid; gap: .25rem; font-size: .78rem; color: rgba(255,255,255,.75); }
     .envelope-caption strong { color: #ffe0ef; font-size: .95rem; }
     .envelope-2 .envelope-caption strong { color: #e7d8ff; }
+    .envelope-next { min-height: 44px; margin: .2rem auto 0; padding: .7rem 1.4rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); box-shadow: 0 .5rem 1.2rem rgba(255,105,180,.25); cursor: pointer; font: inherit; transition: transform .25s ease, box-shadow .25s ease; }
+    .envelope-next:hover { transform: translateY(-.2rem); box-shadow: 0 .7rem 1.5rem rgba(255,105,180,.35); }
 
     .message-view { display: grid; justify-items: center; gap: 1rem; max-height: 100%; overflow: auto; padding: .5rem; }
     .message-paper { position: relative; width: min(100%, 40rem); max-height: min(68dvh, 38rem); overflow: auto; padding: clamp(1.4rem, 5vw, 2.6rem) clamp(1.1rem, 6vw, 3rem); color: #4e2440; text-align: center; border-radius: .35rem; background: linear-gradient(135deg, #fffaf0, #ffeaf3); box-shadow: 0 1.2rem 3rem rgba(0,0,0,.3), inset 0 0 0 1px rgba(177,73,123,.2); transform: rotate(-.6deg); }
@@ -284,7 +290,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .flower-left { top: 1rem; left: 1rem; }
     .flower-right { right: 1rem; bottom: 1rem; }
     .message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
-    .message-actions button { min-height: 44px; padding: .7rem 1.25rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); cursor: pointer; }
+    .message-actions button { min-height: 44px; padding: .7rem 1.25rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); cursor: pointer; font: inherit; }
     .message-actions .message-back { background: rgba(255,255,255,.12); }
 
     [hidden] { display: none !important; }
@@ -323,6 +329,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
   const messageSignature = scene.querySelector(".paper-signature");
   const backButton = scene.querySelector(".message-back");
   const nextButton = scene.querySelector(".message-next");
+  const envelopeNextButton = scene.querySelector(".envelope-next");
   const timers = new Set();
   let activeCardIndex = null;
   let isOpen = false;
@@ -437,6 +444,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
   envelopeList.addEventListener("click", handleEnvelopeClick);
   backButton.addEventListener("click", handleBack);
   nextButton.addEventListener("click", handleNext);
+  envelopeNextButton.addEventListener("click", handleNext);
 
   return () => {
     if (isCleaned) return;
@@ -447,6 +455,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     envelopeList.removeEventListener("click", handleEnvelopeClick);
     backButton.removeEventListener("click", handleBack);
     nextButton.removeEventListener("click", handleNext);
+    envelopeNextButton.removeEventListener("click", handleNext);
     style.remove();
   };
 }

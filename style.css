@@ -2,6 +2,9 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 :root {
@@ -16,6 +19,9 @@ html,
 body {
   width: 100%;
   min-height: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   font-family: "Segoe UI", Tahoma, sans-serif;
   background: #0b0b14;
   color: #ffffff;
@@ -31,6 +37,9 @@ body {
   height: 100dvh;
   min-height: 100svh;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .slide {
