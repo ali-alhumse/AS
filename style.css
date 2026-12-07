@@ -478,11 +478,51 @@ button:focus-visible {
   display: none;
   z-index: 60;
   pointer-events: auto;
+  gap: 0.65rem;
+  padding: 0.72rem 1.25rem;
   color: #fff5fc;
-  border: 2px solid #f5b5df;
-  background: rgba(115, 44, 117, 0.72);
+  border: 1px solid rgba(255, 238, 251, 0.92);
+  background: linear-gradient(135deg, #ff5fa2 0%, #d864d8 55%, #a76af0 100%);
+  box-shadow:
+    0 0 0 3px rgba(255, 210, 242, 0.14),
+    0 10px 28px rgba(13, 2, 24, 0.42),
+    0 0 24px rgba(255, 94, 172, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  font-weight: 750;
+  text-shadow: 0 1px 2px rgba(65, 15, 69, 0.38);
+  transition: filter 180ms ease, box-shadow 180ms ease, transform 180ms ease;
   overflow: hidden;
   isolation: isolate;
+}
+
+.cake-continue::before {
+  content: '←';
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: 0 0 1.65rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #8b2d78;
+  background: linear-gradient(145deg, #fff8df, #ffd166);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 2px rgba(255, 255, 255, 0.34),
+    0 2px 9px rgba(63, 11, 62, 0.28);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cake-continue:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 3px rgba(255, 226, 247, 0.2),
+    0 12px 32px rgba(13, 2, 24, 0.48),
+    0 0 30px rgba(255, 94, 172, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
 }
 
 .cake-continue .cake-message-copy {
