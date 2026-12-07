@@ -370,17 +370,48 @@ button:focus-visible {
   top: 44%;
   z-index: 2;
   transform: translate(-50%, -50%);
-  color: #e9fbff;
+  color: #17234f;
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.15rem, 4.5vw, 2rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.1em;
   white-space: nowrap;
+  background: linear-gradient(180deg, #0b163e 0%, #263d78 48%, #111b4e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.55px rgba(220, 249, 255, 0.86);
   text-shadow:
-    0 0 0.35rem rgba(255, 255, 255, 0.95),
-    0 0 1rem rgba(69, 207, 255, 0.95),
-    0 0 2rem rgba(126, 103, 255, 0.62);
+    0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0.6rem rgba(38, 61, 120, 0.8),
+    0 0 1.3rem rgba(69, 207, 255, 0.55);
   animation: cakeLovePulse 2.6s ease-in-out infinite;
+}
+
+.cake-celebration-copy::before {
+  content: '';
+  position: absolute;
+  inset: -0.5em -0.72em;
+  z-index: -1;
+  border: 1px solid rgba(150, 231, 255, 0.44);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(7, 18, 55, 0.78), rgba(35, 28, 83, 0.62));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 1rem rgba(47, 186, 235, 0.28);
+}
+
+.cake-celebration-copy::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -0.48em;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #8ee8ff 25%, #c9b8ff 75%, transparent);
+  opacity: 0.9;
 }
 
 @keyframes cakeLovePulse {
