@@ -36,7 +36,7 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     };
   };
 
-  const particles = Array.from({ length: 420 }, () => {
+  const particles = Array.from({ length: 520 }, () => {
     const angle = Math.random() * Math.PI * 2;
     const point = heartPoint(angle, 0.5 + Math.random() * 0.5);
     return {
@@ -47,7 +47,7 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
       size: 1.2 + Math.random() * 1.8,
       speed: 0.0018 + Math.random() * 0.0028,
       offset: Math.random() * Math.PI * 2,
-      hue: 325 + Math.random() * 35,
+      hue: 190 + Math.random() * 42,
     };
   });
 
@@ -58,7 +58,7 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     opacity: 0.1 + Math.random() * 0.12,
     drift: 0.08 + Math.random() * 0.16,
     phase: Math.random() * Math.PI * 2,
-    color: `hsl(${325 + (index % 3) * 18}, 86%, 74%)`,
+    color: `hsl(${190 + (index % 3) * 22}, 86%, 74%)`,
   }));
 
   const createPetals = () => {
@@ -80,7 +80,7 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     height = Math.max(1, viewport.clientHeight);
     centerX = width / 2;
     centerY = height * (width < 480 ? 0.43 : 0.44);
-    heartSize = Math.min(width, height) * (width < 480 ? 0.29 : 0.32);
+    heartSize = Math.min(width, height) * (width < 480 ? 0.78 : 0.72);
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
@@ -141,10 +141,10 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${Math.max(13, Math.min(25, heartSize * 0.105))}px Georgia, serif`;
     const textGradient = ctx.createLinearGradient(centerX - heartSize * 0.7, centerY, centerX + heartSize * 0.7, centerY);
-    textGradient.addColorStop(0, '#fff2fa');
-    textGradient.addColorStop(0.5, '#ff9bc9');
-    textGradient.addColorStop(1, '#ffe6f5');
-    ctx.shadowColor = '#ff5fa9';
+    textGradient.addColorStop(0, '#e9fbff');
+    textGradient.addColorStop(0.5, '#8ee8ff');
+    textGradient.addColorStop(1, '#d8c7ff');
+    ctx.shadowColor = '#45cfff';
     ctx.shadowBlur = 12 + Math.sin(glowPhase) * 4;
     ctx.fillStyle = textGradient;
     ctx.fillText('I LOVE YOU', centerX, centerY + heartSize * 0.02);
@@ -184,6 +184,7 @@ export function renderCakeScene({ app, nextSlide }) {
   app.innerHTML = `
     <div class="scene-viewport cake-viewport">
       <canvas id="cakeCanvas" aria-label="مشهد كيكة عيد الميلاد ثلاثية الأبعاد"></canvas>
+      <div class="cake-age" aria-label="عيد الميلاد الحادي والعشرون">21</div>
       <div class="cake-hearts" aria-hidden="true">
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
