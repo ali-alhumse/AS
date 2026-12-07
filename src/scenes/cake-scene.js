@@ -19,8 +19,14 @@ export function renderCakeScene({ app, nextSlide }) {
         </div>
         <p>تعذر تشغيل العرض ثلاثي الأبعاد، لذلك أظهرنا نسخة احتياطية لطيفة من الكيكة.</p>
       </div>
-      <p class="cake-hint" id="cakeHint">أسومتي، أطفئي الشموع وتمنّي أمنية 💗</p>
-      <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>تابعي المفاجأة يا أسومتي ✨</button>
+      <p class="cake-hint" id="cakeHint" aria-live="polite">
+        <span class="cake-message-copy" id="cakeHintCopy">أسومتي، أطفئي الشموع وتمنّي أمنية 💗</span>
+        <span class="cake-message-shine" aria-hidden="true"></span>
+      </p>
+      <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>
+        <span class="cake-message-copy" id="cakeContinueCopy">تابعي المفاجأة يا أسومتي ✨</span>
+        <span class="cake-message-shine" aria-hidden="true"></span>
+      </button>
     </div>
   `;
 
@@ -29,6 +35,8 @@ export function renderCakeScene({ app, nextSlide }) {
   const fallback = app.querySelector('#cakeFallback');
   const nextButton = app.querySelector('#nextFromCake');
   const hint = app.querySelector('#cakeHint');
+  const hintCopy = app.querySelector('#cakeHintCopy');
+  const continueCopy = app.querySelector('#cakeContinueCopy');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer = null;
   let scene = null;
@@ -38,6 +46,7 @@ export function renderCakeScene({ app, nextSlide }) {
   let animationId = null;
   let disposed = false;
   let loaded = false;
+  let celebrationStarted = false;
   let candles = [];
   let hitTargets = [];
   let lastTime = 0;
@@ -51,13 +60,61 @@ export function renderCakeScene({ app, nextSlide }) {
     fallback.hidden = false;
   }
 
-  function setMessageVisible() {
-    hint.textContent = 'Happy Birthday, My Love 💗 — كل عام وأنتِ أجمل أقداري وأحلى تفاصيل حياتي';
+  function revealMessage(element, copy, createContent) {
+    return new Promise((resolve) => {
+      if (prefersReducedMotion) {
+        copy.replaceChildren(...createContent());
+        resolve();
+        return;
+      }
+
+      const shine = element.querySelector('.cake-message-shine');
+      const handleTextInEnd = (event) => {
+        if (event.target !== copy || event.animationName !== 'cakeMessageTextIn') return;
+        copy.removeEventListener('animationend', handleTextInEnd);
+        element.classList.remove('cake-message-appearing');
+        resolve();
+      };
+      const handleShineEnd = (event) => {
+        if (event.target !== shine || event.animationName !== 'cakeMessageShine') return;
+        copy.replaceChildren(...createContent());
+        element.classList.remove('cake-message-revealing');
+        element.classList.add('cake-message-appearing');
+        copy.addEventListener('animationend', handleTextInEnd);
+      };
+
+      shine.addEventListener('animationend', handleShineEnd, { once: true });
+      element.classList.add('cake-message-revealing');
+    });
+  }
+
+  function createCelebrationLines() {
+    const english = document.createElement('span');
+    english.className = 'cake-hint-line cake-hint-line-en';
+    english.lang = 'en';
+    english.dir = 'ltr';
+    english.textContent = 'Happy Birthday, My Love 💗';
+    const arabic = document.createElement('span');
+    arabic.className = 'cake-hint-line cake-hint-line-ar';
+    arabic.lang = 'ar';
+    arabic.dir = 'rtl';
+    arabic.textContent = 'كل عام وأنتِ أجمل أقداري وأحلى تفاصيل حياتي';
+    return [english, arabic];
+  }
+
+  async function setMessageVisible() {
+    if (celebrationStarted) return;
+    celebrationStarted = true;
     hint.classList.add('cake-hint-celebration');
+    canvas.style.pointerEvents = 'none';
+
+    await revealMessage(hint, hintCopy, createCelebrationLines);
+    if (disposed) return;
+
     nextButton.hidden = false;
     nextButton.style.display = 'flex';
-    canvas.style.pointerEvents = 'none';
     nextButton.style.pointerEvents = 'auto';
+    await revealMessage(nextButton, continueCopy, () => [document.createTextNode('هيا نكمل المفاجأة يا أسومتي ✨')]);
   }
 
   function createSmoke(candle) {
@@ -272,6 +329,7 @@ export function renderCakeScene({ app, nextSlide }) {
     cakeStage.scale.setScalar(0.94);
     loaded = true;
     resize();
+    if (prefersReducedMotion) renderer?.render(scene, camera);
   }
 
   function animate(time) {
