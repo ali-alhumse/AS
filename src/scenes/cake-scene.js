@@ -3,6 +3,183 @@ import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 
 const MODEL_URL = './assets/models/cake-3d/scene.gltf';
 
+function mountCakeCelebration(viewport, prefersReducedMotion) {
+  const overlay = document.createElement('div');
+  overlay.className = 'cake-celebration';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.innerHTML = `
+    <canvas class="cake-celebration-heart"></canvas>
+    <div class="cake-celebration-copy" lang="en">I LOVE YOU</div>
+    <div class="cake-petals"></div>
+  `;
+  viewport.appendChild(overlay);
+
+  const canvas = overlay.querySelector('.cake-celebration-heart');
+  const petals = overlay.querySelector('.cake-petals');
+  const ctx = canvas.getContext('2d');
+  let width = 1;
+  let height = 1;
+  let centerX = 0;
+  let centerY = 0;
+  let heartSize = 0;
+  let animationId = null;
+  let lastFrameTime = 0;
+  let time = 0;
+  let glowPhase = 0;
+
+  const heartPoint = (t, size = 1) => {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    return {
+      x: centerX + x * heartSize * 0.032 * size,
+      y: centerY + y * heartSize * 0.032 * size,
+    };
+  };
+
+  const particles = Array.from({ length: 420 }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const point = heartPoint(angle, 0.5 + Math.random() * 0.5);
+    return {
+      x: point.x,
+      y: point.y,
+      angle,
+      orbitRadius: 3 + Math.random() * 11,
+      size: 1.2 + Math.random() * 1.8,
+      speed: 0.0018 + Math.random() * 0.0028,
+      offset: Math.random() * Math.PI * 2,
+      hue: 325 + Math.random() * 35,
+    };
+  });
+
+  const backgroundHearts = Array.from({ length: 14 }, (_, index) => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: 4 + Math.random() * 7,
+    opacity: 0.1 + Math.random() * 0.12,
+    drift: 0.08 + Math.random() * 0.16,
+    phase: Math.random() * Math.PI * 2,
+    color: `hsl(${325 + (index % 3) * 18}, 86%, 74%)`,
+  }));
+
+  const createPetals = () => {
+    for (let index = 0; index < 14; index += 1) {
+      const petal = document.createElement('span');
+      petal.className = 'cake-petal';
+      petal.style.setProperty('--petal-left', `${6 + Math.random() * 88}%`);
+      petal.style.setProperty('--petal-size', `${0.45 + Math.random() * 0.45}rem`);
+      petal.style.setProperty('--petal-duration', `${5.5 + Math.random() * 3.5}s`);
+      petal.style.setProperty('--petal-delay', `${Math.random() * 1.4}s`);
+      petal.style.setProperty('--petal-drift', `${-2 + Math.random() * 4}rem`);
+      petal.style.setProperty('--petal-rotation', `${-35 + Math.random() * 70}deg`);
+      petals.appendChild(petal);
+    }
+  };
+
+  const resize = () => {
+    width = Math.max(1, viewport.clientWidth);
+    height = Math.max(1, viewport.clientHeight);
+    centerX = width / 2;
+    centerY = height * (width < 480 ? 0.43 : 0.44);
+    heartSize = Math.min(width, height) * (width < 480 ? 0.29 : 0.32);
+    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  };
+
+  const drawBackgroundHearts = (frameScale) => {
+    backgroundHearts.forEach((heart) => {
+      heart.y -= (heart.drift * frameScale) / Math.max(1, height);
+      if (heart.y < -0.08) heart.y = 1.08;
+      const x = heart.x * width + Math.cos(time * 0.7 + heart.phase) * 4;
+      const y = heart.y * height + Math.sin(time + heart.phase) * 5;
+      ctx.save();
+      ctx.globalAlpha = heart.opacity;
+      ctx.fillStyle = heart.color;
+      ctx.shadowColor = heart.color;
+      ctx.shadowBlur = 8;
+      ctx.font = `${heart.size}px serif`;
+      ctx.fillText('♥', x, y);
+      ctx.restore();
+    });
+  };
+
+  const draw = (timestamp = performance.now()) => {
+    const deltaMs = lastFrameTime ? Math.min(50, timestamp - lastFrameTime) : 16.67;
+    const frameScale = deltaMs / 16.67;
+    lastFrameTime = timestamp;
+    time += 0.01 * frameScale;
+    glowPhase += 0.03 * frameScale;
+    ctx.clearRect(0, 0, width, height);
+    drawBackgroundHearts(frameScale);
+
+    particles.forEach((particle, index) => {
+      particle.angle += particle.speed * frameScale;
+      const point = heartPoint(particle.angle, 0.8);
+      const orbitX = Math.cos(particle.angle + particle.offset) * particle.orbitRadius;
+      const orbitY = Math.sin(particle.angle + particle.offset) * particle.orbitRadius;
+      particle.x += (point.x + orbitX - particle.x) * 0.06;
+      particle.y += (point.y + orbitY - particle.y) * 0.06;
+      const pulse = 0.8 + (Math.sin(time + particle.offset) + 1) * 0.1;
+      const color = `hsl(${particle.hue}, 88%, ${70 + (index % 3) * 5}%)`;
+      ctx.beginPath();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = color;
+      ctx.arc(particle.x, particle.y, particle.size * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#fff7fc';
+      ctx.arc(particle.x, particle.y, particle.size * pulse * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.max(13, Math.min(25, heartSize * 0.105))}px Georgia, serif`;
+    const textGradient = ctx.createLinearGradient(centerX - heartSize * 0.7, centerY, centerX + heartSize * 0.7, centerY);
+    textGradient.addColorStop(0, '#fff2fa');
+    textGradient.addColorStop(0.5, '#ff9bc9');
+    textGradient.addColorStop(1, '#ffe6f5');
+    ctx.shadowColor = '#ff5fa9';
+    ctx.shadowBlur = 12 + Math.sin(glowPhase) * 4;
+    ctx.fillStyle = textGradient;
+    ctx.fillText('I LOVE YOU', centerX, centerY + heartSize * 0.02);
+    ctx.restore();
+  };
+
+  const animate = (timestamp) => {
+    animationId = null;
+    if (document.hidden) return;
+    draw(timestamp);
+    if (!prefersReducedMotion) animationId = requestAnimationFrame(animate);
+  };
+
+  const handleVisibility = () => {
+    if (!document.hidden && !prefersReducedMotion && animationId === null) {
+      lastFrameTime = performance.now();
+      animationId = requestAnimationFrame(animate);
+    }
+  };
+
+  resize();
+  createPetals();
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', handleVisibility);
+  if (prefersReducedMotion) draw();
+  else animationId = requestAnimationFrame(animate);
+
+  return () => {
+    if (animationId !== null) cancelAnimationFrame(animationId);
+    window.removeEventListener('resize', resize);
+    document.removeEventListener('visibilitychange', handleVisibility);
+    overlay.remove();
+  };
+}
+
 export function renderCakeScene({ app, nextSlide }) {
   app.innerHTML = `
     <div class="scene-viewport cake-viewport">
@@ -47,6 +224,7 @@ export function renderCakeScene({ app, nextSlide }) {
   let disposed = false;
   let loaded = false;
   let celebrationStarted = false;
+  let celebrationCleanup = null;
   let candles = [];
   let hitTargets = [];
   let lastTime = 0;
@@ -107,6 +285,7 @@ export function renderCakeScene({ app, nextSlide }) {
     celebrationStarted = true;
     hint.classList.add('cake-hint-celebration');
     canvas.style.pointerEvents = 'none';
+    celebrationCleanup = mountCakeCelebration(viewport, prefersReducedMotion);
 
     await revealMessage(hint, hintCopy, createCelebrationLines);
     if (disposed) return;
@@ -443,6 +622,8 @@ export function renderCakeScene({ app, nextSlide }) {
       }
     });
     renderer?.dispose();
+    celebrationCleanup?.();
+    celebrationCleanup = null;
     renderer = null;
     scene = null;
     cakeStage = null;
