@@ -388,7 +388,7 @@ button:focus-visible {
 .cake-hint {
   position: absolute;
   left: 50%;
-  top: calc(var(--safe-top) + clamp(3.5rem, 13vh, 8rem));
+  top: calc(var(--safe-top) + clamp(2.5rem, 9vh, 5.5rem));
   transform: translateX(-50%);
   width: min(90%, 32rem);
   padding: 0.75rem 1.25rem;
@@ -414,7 +414,7 @@ button:focus-visible {
 .cake-continue {
   position: fixed;
   left: 50%;
-  bottom: calc(5.5rem + var(--safe-bottom));
+  bottom: calc(4.25rem + var(--safe-bottom));
   transform: translateX(-50%);
   display: none;
   z-index: 60;
@@ -422,6 +422,10 @@ button:focus-visible {
   color: #fff5fc;
   border: 2px solid #f5b5df;
   background: rgba(115, 44, 117, 0.72);
+}
+
+.cake-continue:active {
+  transform: translateX(-50%) scale(0.96);
 }
 
 @keyframes hintFloat {
@@ -442,11 +446,11 @@ button:focus-visible {
   }
 
   .cake-hint {
-    top: calc(var(--safe-top) + clamp(3.25rem, 12vh, 6rem));
+    top: calc(var(--safe-top) + clamp(2.25rem, 8vh, 4.5rem));
   }
 
   .cake-continue {
-    bottom: calc(4.75rem + var(--safe-bottom));
+    bottom: calc(3.75rem + var(--safe-bottom));
   }
 }
 
@@ -461,11 +465,11 @@ button:focus-visible {
 
   .cake-hint {
     width: min(70%, 30rem);
-    top: calc(0.5rem + var(--safe-top));
+    top: calc(0.25rem + var(--safe-top));
   }
 
   .cake-continue {
-    bottom: calc(3.5rem + var(--safe-bottom));
+    bottom: calc(2.75rem + var(--safe-bottom));
   }
 }
 

@@ -57,8 +57,40 @@ export function renderCakeScene({ app, nextSlide }) {
     nextButton.hidden = false;
     nextButton.style.display = 'flex';
     canvas.style.pointerEvents = 'none';
-    viewport.style.pointerEvents = 'none';
     nextButton.style.pointerEvents = 'auto';
+  }
+
+  function createSmoke(candle) {
+    const group = new THREE.Group();
+    group.position.y = candle.bodyHeight + candle.flameHeight * 0.78;
+    const puffs = [];
+    for (let index = 0; index < 4; index += 1) {
+      const geometry = new THREE.SphereGeometry(1, 12, 8);
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xe8dfe9,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      const startX = index % 2 ? 0.008 : -0.004;
+      const startY = index * 0.035;
+      const size = 0.014 + index * 0.003;
+      mesh.position.set(startX, startY, 0);
+      mesh.scale.set(size, size * 1.75, size);
+      group.add(mesh);
+      puffs.push({ mesh, material, geometry, startX, startY, size, phase: index * 1.3 });
+    }
+    candle.group.add(group);
+    return { group, puffs, elapsed: 0, duration: 2.4 };
+  }
+
+  function disposeSmoke(smoke) {
+    smoke.group.removeFromParent();
+    smoke.puffs.forEach(({ geometry, material }) => {
+      geometry.dispose();
+      material.dispose();
+    });
   }
 
   function extinguishCandle(candle) {
@@ -67,15 +99,9 @@ export function renderCakeScene({ app, nextSlide }) {
     candle.flame.visible = false;
     candle.glow.visible = false;
     candle.light.visible = false;
-    candle.body.material.emissiveIntensity = 0.08;
-    const smoke = new THREE.Mesh(
-      new THREE.SphereGeometry(0.035, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xd8c6dc, transparent: true, opacity: 0.55 })
-    );
-    smoke.position.copy(candle.flame.position).add(candle.group.position);
-    smoke.position.y += 0.05;
-    cakeStage.add(smoke);
-    candle.smoke = smoke;
+    candle.body.material.emissiveIntensity = 0.015;
+    candle.smoke = createSmoke(candle);
+    if (prefersReducedMotion) renderer?.render(scene, camera);
     if (candles.every((item) => !item.lit)) setMessageVisible();
   }
 
@@ -90,7 +116,7 @@ export function renderCakeScene({ app, nextSlide }) {
     const nearest = candles
       .filter((candle) => candle.lit)
       .map((candle) => {
-        const point = candle.group.getWorldPosition(new THREE.Vector3()).project(camera);
+        const point = candle.hitArea.getWorldPosition(new THREE.Vector3()).project(camera);
         const screenX = rect.left + ((point.x + 1) / 2) * rect.width;
         const screenY = rect.top + ((1 - point.y) / 2) * rect.height;
         return { candle, distance: Math.hypot(event.clientX - screenX, event.clientY - screenY) };
@@ -114,40 +140,79 @@ export function renderCakeScene({ app, nextSlide }) {
     camera.updateProjectionMatrix();
   }
 
-  function buildCandle(index, topY, width, depth) {
+  function buildCandle(index, surfaceY, x, z) {
     const group = new THREE.Group();
-    const spacing = Math.min(width, depth) * 0.125;
-    const x = (index - 2) * spacing;
-    const z = (index % 2 === 0 ? 1 : -1) * Math.min(depth * 0.035, 0.08);
-    group.position.set(x, topY + 0.22, z);
+    const bodyHeight = 0.32;
+    const bodyRadius = 0.045;
+    const flameHeight = 0.17;
+    const surfaceInset = 0.012;
+    group.position.set(x, surfaceY - surfaceInset, z);
     const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.055, 0.42, 16),
-      new THREE.MeshStandardMaterial({ color: index % 2 ? 0xf2b7d4 : 0xffd992, roughness: 0.38, metalness: 0.05, emissive: 0x3b102d, emissiveIntensity: 0.15 })
+      new THREE.CylinderGeometry(bodyRadius * 0.96, bodyRadius, bodyHeight, 24),
+      new THREE.MeshStandardMaterial({
+        color: index % 2 ? 0xf2b7d4 : 0xffd992,
+        roughness: 0.32,
+        metalness: 0,
+        emissive: 0x3b102d,
+        emissiveIntensity: 0.07,
+      })
     );
+    body.position.y = bodyHeight / 2;
     group.add(body);
-    const flame = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.98 })
+    const wick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.007, 0.032, 8),
+      new THREE.MeshBasicMaterial({ color: 0x38242b })
     );
-    flame.scale.set(0.65, 1.45, 0.65);
-    flame.position.y = 0.29;
+    wick.position.y = bodyHeight - 0.006;
+    group.add(wick);
+
+    const flame = new THREE.Group();
+    flame.position.set(0, bodyHeight - surfaceInset, 0);
+    const outerFlame = new THREE.Mesh(
+      new THREE.LatheGeometry([
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.026, 0.018),
+        new THREE.Vector2(0.034, 0.05),
+        new THREE.Vector2(0.027, 0.085),
+        new THREE.Vector2(0.016, 0.125),
+        new THREE.Vector2(0.006, 0.155),
+        new THREE.Vector2(0, flameHeight),
+      ], 16),
+      new THREE.MeshBasicMaterial({ color: 0xff7a2f, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false })
+    );
+    const innerFlame = new THREE.Mesh(
+      new THREE.LatheGeometry([
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.014, 0.012),
+        new THREE.Vector2(0.019, 0.035),
+        new THREE.Vector2(0.014, 0.058),
+        new THREE.Vector2(0.006, 0.082),
+        new THREE.Vector2(0, 0.105),
+      ], 12),
+      new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false })
+    );
+    innerFlame.position.set(0, 0.012, 0.003);
+    outerFlame.renderOrder = 1;
+    innerFlame.renderOrder = 2;
+    flame.add(outerFlame, innerFlame);
     group.add(flame);
+
     const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xff8a54, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending })
+      new THREE.SphereGeometry(0.12, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff8a54, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false })
     );
-    glow.position.copy(flame.position);
+    glow.position.y = bodyHeight + 0.07 - surfaceInset;
     group.add(glow);
-    const light = new THREE.PointLight(0xff9b58, 0.55, 1.25, 2);
-    light.position.copy(flame.position);
+    const light = new THREE.PointLight(0xffa45c, 0.48, 1.15, 2);
+    light.position.y = bodyHeight + 0.08 - surfaceInset;
     group.add(light);
     const hitArea = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 8, 8),
+      new THREE.SphereGeometry(0.15, 10, 8),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     );
-    hitArea.position.copy(flame.position);
+    hitArea.position.y = bodyHeight + 0.08 - surfaceInset;
     group.add(hitArea);
-    const candle = { group, body, flame, glow, light, smoke: null, lit: true };
+    const candle = { group, body, flame, glow, light, hitArea, bodyHeight, flameHeight, smoke: null, lit: true };
     body.userData.candle = candle;
     hitArea.userData.candle = candle;
     hitTargets.push(hitArea);
@@ -164,6 +229,22 @@ export function renderCakeScene({ app, nextSlide }) {
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
+    const cakeTopBounds = new THREE.Box3();
+    let highestCakeSurface = -Infinity;
+    model.updateMatrixWorld(true);
+    model.traverse((object) => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      if (!materials.some((material) => material?.name === 'Cake')) return;
+      const meshBounds = new THREE.Box3().setFromObject(object);
+      if (meshBounds.max.y > highestCakeSurface + 0.0001) {
+        highestCakeSurface = meshBounds.max.y;
+        cakeTopBounds.copy(meshBounds);
+      } else if (Math.abs(meshBounds.max.y - highestCakeSurface) <= 0.0001) {
+        cakeTopBounds.union(meshBounds);
+      }
+    });
+    if (cakeTopBounds.isEmpty()) cakeTopBounds.copy(bounds);
     const maxDimension = Math.max(size.x, size.y, size.z) || 1;
     const modelScale = 2.55 / maxDimension;
     model.scale.setScalar(modelScale);
@@ -175,9 +256,19 @@ export function renderCakeScene({ app, nextSlide }) {
       if (object.material) object.material.roughness = Math.min(0.72, object.material.roughness ?? 0.55);
     });
     cakeStage.add(model);
-    const normalizedBounds = new THREE.Box3().setFromObject(model);
-    const normalizedSize = normalizedBounds.getSize(new THREE.Vector3());
-    for (let i = 0; i < 5; i += 1) buildCandle(i, normalizedBounds.max.y, normalizedSize.x, normalizedSize.z);
+    const cakeTopCenter = cakeTopBounds.getCenter(new THREE.Vector3());
+    const cakeTopSize = cakeTopBounds.getSize(new THREE.Vector3());
+    const surfaceY = cakeTopBounds.max.y * modelScale - 0.3;
+    const surfaceCenterX = (cakeTopCenter.x - center.x) * modelScale;
+    const surfaceCenterZ = (cakeTopCenter.z - center.z) * modelScale;
+    const candleLayout = [
+      [-0.56, -0.18], [-0.28, -0.1], [0, -0.07], [0.28, -0.1], [0.56, -0.18],
+    ];
+    candleLayout.forEach(([xRatio, zRatio], index) => {
+      const x = surfaceCenterX + xRatio * cakeTopSize.x * modelScale * 0.5;
+      const z = surfaceCenterZ + zRatio * cakeTopSize.z * modelScale * 0.5;
+      buildCandle(index, surfaceY, x, z);
+    });
     cakeStage.scale.setScalar(0.94);
     loaded = true;
     resize();
@@ -193,13 +284,31 @@ export function renderCakeScene({ app, nextSlide }) {
     }
     candles.forEach((candle, index) => {
       if (candle.lit) {
-        const flicker = 1 + Math.sin(seconds * 9 + index) * 0.12;
-        candle.flame.scale.set(0.65 * flicker, 1.45 * (2 - flicker), 0.65 * flicker);
-        candle.glow.scale.setScalar(0.92 + Math.sin(seconds * 7 + index) * 0.12);
+        const flicker = Math.sin(seconds * 12.5 + index * 2.1);
+        const sway = Math.sin(seconds * 6.8 + index * 1.6);
+        candle.flame.scale.set(1 + flicker * 0.045, 1 + sway * 0.075, 1 + flicker * 0.045);
+        candle.flame.rotation.z = Math.sin(seconds * 4.2 + index) * 0.08;
+        candle.flame.rotation.x = Math.cos(seconds * 3.7 + index * 1.4) * 0.035;
+        candle.glow.scale.setScalar(0.94 + sway * 0.1);
+        candle.glow.material.opacity = 0.11 + Math.max(0, flicker) * 0.035;
+        candle.light.intensity = 0.42 + Math.max(0, flicker) * 0.11;
       }
       if (candle.smoke) {
-        candle.smoke.position.y += delta * 0.00004;
-        candle.smoke.material.opacity = Math.max(0, candle.smoke.material.opacity - delta * 0.00008);
+        const smoke = candle.smoke;
+        smoke.elapsed += delta / 1000;
+        const progress = Math.min(1, smoke.elapsed / smoke.duration);
+        smoke.puffs.forEach((puff, puffIndex) => {
+          const drift = progress * 0.016;
+          const growth = 1 + progress * 1.25;
+          puff.mesh.position.x = puff.startX + Math.sin(smoke.elapsed * 4.4 + puff.phase) * drift;
+          puff.mesh.position.y = puff.startY + smoke.elapsed * (0.1 + puffIndex * 0.012);
+          puff.mesh.scale.set(puff.size * growth, puff.size * 1.75 * growth, puff.size * growth);
+          puff.material.opacity = Math.max(0, 0.2 * (1 - progress) * (1 - puffIndex * 0.08));
+        });
+        if (progress >= 1) {
+          disposeSmoke(smoke);
+          candle.smoke = null;
+        }
       }
     });
     renderer.render(scene, camera);
