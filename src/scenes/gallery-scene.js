@@ -1,581 +1,451 @@
 export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent = () => true }) {
-    console.log("Gallery slide loaded");
+  app.innerHTML = `
+    <div class="memory-orbit-scene" aria-labelledby="memoryOrbitTitle">
+      <div class="memory-orbit-header">
+        <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
+        <h1 id="memoryOrbitTitle">حلقة من الذكريات</h1>
+        <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
+      </div>
+      <div class="memory-orbit-loading" role="status" aria-live="polite">
+        <span class="memory-orbit-spinner" aria-hidden="true"></span>
+        <span>نحمّل ذكرياتنا...</span>
+      </div>
+    </div>
+  `;
 
-    // First show loading screen
-    app.innerHTML = `
-        <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100dvh; min-height: 100svh; overflow: hidden; background: linear-gradient(135deg, #f7f7f7 0%, #eef2f3 100%);">
-            <div style="font-size: 24px; color: #ff69b4; margin-bottom: 20px;">
-                <i class="fa-solid fa-spinner fa-spin"></i>
-            </div>
-            <p style="color: #666; font-size: 18px;">Loading memories...</p>
+  try {
+    const response = await fetch('src/data/memories.json');
+    if (!response.ok) throw new Error('Failed to fetch memories.json');
+    const memories = await response.json();
+    if (!isCurrent()) return () => {};
+    return mountMemoryOrbit(memories);
+  } catch (error) {
+    console.error('Error in gallery:', error);
+    const scene = app.querySelector('.memory-orbit-scene');
+    if (scene) {
+      scene.innerHTML = `
+        <div class="memory-orbit-error" role="alert">
+          <h1>تعذر تحميل الذكريات</h1>
+          <p>حاولي العودة وإعادة فتح المعرض مرة أخرى.</p>
+          <button class="orbit-action orbit-action-primary" type="button">إنهاء العرض</button>
         </div>
+      `;
+      scene.querySelector('button')?.addEventListener('click', endProject, { once: true });
+    }
+    return () => {};
+  }
+
+  function mountMemoryOrbit(rawMemories) {
+    const memories = rawMemories
+      .filter((item) => item && typeof item.image === 'string' && item.image.trim())
+      .map((item) => ({
+        ...item,
+        caption: typeof item.caption === 'string' ? item.caption : '',
+        message: typeof item.message === 'string' ? item.message : (item.caption || ''),
+      }));
+    const scene = app.querySelector('.memory-orbit-scene');
+
+    if (!memories.length) {
+      scene.innerHTML = `
+        <div class="memory-orbit-error" role="alert">
+          <h1>لا توجد ذكريات لعرضها</h1>
+          <button class="orbit-action orbit-action-primary" type="button">إنهاء العرض</button>
+        </div>
+      `;
+      scene.querySelector('button')?.addEventListener('click', endProject, { once: true });
+      return () => {};
+    }
+
+    scene.innerHTML = `
+      <style>
+        .memory-orbit-scene {
+          --orbit-pink: #ff72b6;
+          --orbit-pink-bright: #ffafd7;
+          --orbit-purple: #9c74e8;
+          --orbit-ink: #180d2c;
+          --orbit-panel: rgba(36, 17, 59, .72);
+          position: relative;
+          isolation: isolate;
+          display: grid;
+          grid-template-rows: auto minmax(0, 1fr) auto;
+          width: 100%;
+          min-height: 100dvh;
+          overflow: hidden;
+          padding: clamp(1.15rem, 3vw, 2.5rem) clamp(1rem, 5vw, 4rem) calc(1rem + env(safe-area-inset-bottom, 0px));
+          color: #fff8fd;
+          background:
+            radial-gradient(circle at 50% 43%, rgba(188, 99, 209, .18), transparent 28rem),
+            radial-gradient(circle at 14% 78%, rgba(255, 91, 169, .12), transparent 20rem),
+            linear-gradient(145deg, #11091f 0%, #1b0d30 52%, #0b0717 100%);
+          animation: memoryOrbitSceneIn .7s ease both;
+        }
+
+        .memory-orbit-scene::before,
+        .memory-orbit-scene::after {
+          position: absolute;
+          z-index: -1;
+          width: clamp(12rem, 28vw, 26rem);
+          height: clamp(12rem, 28vw, 26rem);
+          border: 1px solid rgba(255, 174, 218, .1);
+          border-radius: 50%;
+          content: '';
+          pointer-events: none;
+        }
+
+        .memory-orbit-scene::before { top: 12%; left: -8rem; box-shadow: 0 0 4rem rgba(255, 90, 178, .1); }
+        .memory-orbit-scene::after { right: -8rem; bottom: 4%; box-shadow: 0 0 4rem rgba(156, 116, 232, .12); }
+
+        .memory-orbit-header { position: relative; z-index: 4; text-align: center; }
+        .memory-orbit-eyebrow {
+          margin: 0 0 .35rem;
+          color: var(--orbit-pink-bright);
+          font-size: clamp(.72rem, 1.4vw, .9rem);
+          letter-spacing: .16em;
+        }
+        .memory-orbit-header h1 {
+          margin: 0;
+          color: #fff;
+          font-size: clamp(1.35rem, 3.5vw, 2.6rem);
+          font-weight: 700;
+          text-shadow: 0 0 1.8rem rgba(255, 124, 191, .3);
+        }
+        .memory-orbit-instruction { margin: .45rem 0 0; color: rgba(255, 242, 252, .68); font-size: clamp(.78rem, 1.7vw, 1rem); }
+
+        .memory-orbit-stage {
+          position: relative;
+          width: min(100%, 70rem);
+          min-height: min(68dvh, 42rem);
+          margin: 0 auto;
+          perspective: 1200px;
+          perspective-origin: 50% 47%;
+          touch-action: none;
+          user-select: none;
+          cursor: grab;
+        }
+        .memory-orbit-stage.is-dragging { cursor: grabbing; }
+        .memory-orbit-stage.is-detail { cursor: default; }
+        .memory-orbit-stage::before {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: min(70vw, 42rem);
+          aspect-ratio: 1;
+          border: 1px solid rgba(255, 165, 214, .15);
+          border-radius: 50%;
+          box-shadow: 0 0 3rem rgba(255, 101, 180, .09), inset 0 0 3rem rgba(145, 91, 216, .08);
+          content: '';
+          transform: translate(-50%, -50%) rotateX(68deg);
+          pointer-events: none;
+        }
+        .memory-orbit-ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+        .memory-orbit-card {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: clamp(7rem, 16vw, 11.5rem);
+          aspect-ratio: .76;
+          padding: 0;
+          border: 0;
+          border-radius: 1rem;
+          color: inherit;
+          background: transparent;
+          cursor: pointer;
+          transform: translate(-50%, -50%);
+          transform-style: preserve-3d;
+          transition: transform .72s cubic-bezier(.2, .75, .25, 1), opacity .55s ease, filter .55s ease;
+          will-change: transform, opacity;
+        }
+        .memory-orbit-card:focus-visible { outline: 2px solid var(--orbit-pink-bright); outline-offset: .45rem; }
+        .memory-orbit-card[aria-hidden="true"] { pointer-events: none; }
+        .memory-card-inner {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          border: 1px solid rgba(255, 230, 246, .32);
+          border-radius: inherit;
+          transform-style: preserve-3d;
+          transition: transform .72s cubic-bezier(.2, .75, .25, 1);
+          box-shadow: 0 1.1rem 2.6rem rgba(0, 0, 0, .34), 0 0 .9rem rgba(255, 107, 180, .18);
+        }
+        .memory-orbit-card.is-flipped .memory-card-inner { transform: rotateY(180deg); }
+        .memory-card-face {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          border-radius: inherit;
+          backface-visibility: hidden;
+          -webkit-backface-visibility: hidden;
+        }
+        .memory-card-front { padding: .55rem; background: linear-gradient(145deg, #f9b1d3, #9d5a9d 70%, #55356f); }
+        .memory-card-front img { width: 100%; height: 100%; object-fit: cover; border-radius: .7rem; filter: saturate(.93) contrast(1.02); }
+        .memory-card-front::after {
+          position: absolute;
+          inset: .55rem;
+          border: 1px solid rgba(255, 255, 255, .35);
+          border-radius: .7rem;
+          content: '';
+          pointer-events: none;
+        }
+        .memory-card-back {
+          padding: clamp(.75rem, 2vw, 1.3rem);
+          color: #4c2144;
+          text-align: center;
+          background: radial-gradient(circle at 50% 8%, #fff9fb, transparent 45%), linear-gradient(145deg, #fff3f8, #f5cde5 58%, #d9b7ee);
+          transform: rotateY(180deg);
+        }
+        .memory-card-back::before { content: '✦'; margin-bottom: .45rem; color: #b45c9a; font-size: 1.2rem; }
+        .memory-card-message { max-height: 75%; overflow: auto; font-size: clamp(.8rem, 1.8vw, 1.08rem); line-height: 1.7; overflow-wrap: anywhere; }
+        .memory-card-date { margin-top: .7rem; color: #8e4b7f; font-size: .72rem; }
+        .memory-orbit-card.is-selected {
+          z-index: 1000 !important;
+          opacity: 1 !important;
+          filter: none !important;
+          transform: translate(-50%, -50%) translateZ(8rem) scale(1.22) !important;
+          transition-duration: .65s;
+        }
+        .memory-orbit-card.is-selected .memory-card-inner { box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, .42), 0 0 2.5rem rgba(255, 111, 191, .52); }
+        .memory-orbit-card.is-selected .memory-card-front img { filter: saturate(1.06) contrast(1.04); }
+
+        .memory-orbit-controls { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: .75rem; }
+        .orbit-action {
+          min-width: 3rem;
+          min-height: 3rem;
+          padding: .7rem 1.05rem;
+          border: 1px solid rgba(255, 218, 242, .24);
+          border-radius: 999px;
+          color: #fff;
+          background: rgba(255, 255, 255, .09);
+          box-shadow: 0 .6rem 1.5rem rgba(0, 0, 0, .18);
+          backdrop-filter: blur(10px);
+          cursor: pointer;
+          font: inherit;
+          transition: transform .25s ease, background .25s ease, box-shadow .25s ease;
+        }
+        .orbit-action:hover { transform: translateY(-2px); background: rgba(255, 111, 191, .2); box-shadow: 0 .8rem 1.7rem rgba(255, 111, 191, .16); }
+        .orbit-action:focus-visible { outline: 2px solid var(--orbit-pink-bright); outline-offset: 3px; }
+        .orbit-action-primary { border-color: transparent; background: linear-gradient(135deg, #ff72b6, #9567dc); }
+        .orbit-close { display: none; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-close { display: inline-flex; align-items: center; justify-content: center; }
+        .memory-orbit-counter { min-width: 5rem; color: rgba(255, 242, 252, .72); text-align: center; font-size: .82rem; }
+        .memory-orbit-hint { margin: .65rem 0 0; color: rgba(255, 242, 252, .45); font-size: .75rem; text-align: center; }
+        .memory-orbit-loading, .memory-orbit-error { display: grid; place-content: center; justify-items: center; gap: .9rem; min-height: 50dvh; color: rgba(255, 242, 252, .75); text-align: center; }
+        .memory-orbit-error h1 { margin: 0; color: #fff; font-size: 1.35rem; }
+        .memory-orbit-error p { margin: 0 0 .5rem; }
+        .memory-orbit-spinner { width: 2rem; height: 2rem; border: 2px solid rgba(255, 174, 218, .25); border-top-color: var(--orbit-pink); border-radius: 50%; animation: memoryOrbitSpin .8s linear infinite; }
+
+        @keyframes memoryOrbitSceneIn { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes memoryOrbitSpin { to { transform: rotate(360deg); } }
+        @media (max-width: 700px) {
+          .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
+          .memory-orbit-stage { min-height: min(64dvh, 34rem); }
+          .memory-orbit-stage::before { width: min(88vw, 27rem); }
+          .memory-orbit-card { width: clamp(6.4rem, 29vw, 9rem); }
+          .memory-orbit-card.is-selected { transform: translate(-50%, -50%) translateZ(4rem) scale(1.08) !important; }
+          .memory-orbit-hint { display: none; }
+          .orbit-action { min-height: 2.8rem; padding-inline: .85rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .memory-orbit-scene, .memory-orbit-spinner { animation: none; }
+          .memory-orbit-card, .memory-card-inner, .orbit-action { transition-duration: .01ms !important; }
+        }
+      </style>
+      <div class="memory-orbit-header">
+        <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
+        <h1 id="memoryOrbitTitle">حلقة من الذكريات</h1>
+        <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
+      </div>
+      <div class="memory-orbit-stage" role="region" aria-label="مدار الذكريات ثلاثي الأبعاد">
+        <div class="memory-orbit-ring"></div>
+      </div>
+      <div class="memory-orbit-controls">
+        <button class="orbit-action orbit-prev" type="button" aria-label="تدوير الذكريات إلى اليسار">‹</button>
+        <span class="memory-orbit-counter" aria-live="polite"></span>
+        <button class="orbit-action orbit-next" type="button" aria-label="تدوير الذكريات إلى اليمين">›</button>
+        <button class="orbit-action orbit-close" type="button" aria-label="إغلاق الرسالة والعودة إلى المدار">العودة للمدار</button>
+        <button class="orbit-action orbit-action-primary orbit-finish" type="button">إنهاء العرض</button>
+      </div>
+      <p class="memory-orbit-hint">اسحبي يميناً أو يساراً للتدوير · اضغطي على البطاقة لقلبها</p>
     `;
 
-    try {
-        const res = await fetch('src/data/memories.json');
-        if (!res.ok) throw new Error('Failed to fetch memories.json');
-        const memories = await res.json();
+    const stage = scene.querySelector('.memory-orbit-stage');
+    const ring = scene.querySelector('.memory-orbit-ring');
+    const counter = scene.querySelector('.memory-orbit-counter');
+    const previousButton = scene.querySelector('.orbit-prev');
+    const nextButton = scene.querySelector('.orbit-next');
+    const closeButton = scene.querySelector('.orbit-close');
+    const finishButton = scene.querySelector('.orbit-finish');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cards = [];
+    const cardCleanups = [];
+    const orbitStep = 360 / memories.length;
+    let rotation = 0;
+    let selectedIndex = -1;
+    let radius = 260;
+    let dragState = null;
+    let resizeFrame = null;
+    let revealTimer = null;
 
-        if (!isCurrent()) return () => {};
+    memories.forEach((memory, index) => {
+      const card = document.createElement('button');
+      card.className = 'memory-orbit-card';
+      card.type = 'button';
+      card.dataset.index = String(index);
+      card.setAttribute('aria-label', `فتح ذكرى ${index + 1}`);
+      card.innerHTML = `
+        <span class="memory-card-inner">
+          <span class="memory-card-face memory-card-front">
+            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.message || `ذكرى ${index + 1}`)}" loading="lazy" draggable="false">
+          </span>
+          <span class="memory-card-face memory-card-back">
+            <span class="memory-card-message"></span>
+            ${memory.date ? `<span class="memory-card-date"></span>` : ''}
+          </span>
+        </span>
+      `;
+      card.querySelector('.memory-card-message').textContent = memory.message || '💗';
+      if (memory.date) card.querySelector('.memory-card-date').textContent = memory.date;
+      ring.appendChild(card);
+      cards.push(card);
 
-        // Now render the gallery
-        app.innerHTML = `
-            <div class="gallery-container" style="
-                position: relative;
-                width: min(90vw, 900px);
-                height: min(75dvh, 650px);
-                max-height: calc(100dvh - 8rem);
-                perspective: 1200px;
-                margin: 20px auto;
-                overflow: hidden;
-                animation: fadeInUp 0.8s ease-out;
-            ">
-                <div class="carousel-wrapper" style="
-                    position: relative;
-                    width: 100%;
-                    height: 100%;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                ">
-                    <div class="carousel-inner" style="
-                        position: relative;
-                        width: 100%;
-                        height: 100%;
-                        display: flex;
-                        justify-content: center;
-                        align-items: center;
-                        transition: transform 0.7s cubic-bezier(0.165, 0.84, 0.44, 1);
-                    "></div>
-                </div>
+      const handleCardClick = () => {
+        if (dragState?.moved) return;
+        if (selectedIndex === index) {
+          card.classList.toggle('is-flipped');
+          return;
+        }
+        selectCard(index);
+      };
+      card.addEventListener('click', handleCardClick);
+      cardCleanups.push(() => card.removeEventListener('click', handleCardClick));
+    });
 
-                <button class="nav-btn prev-btn" type="button" aria-label="الصورة السابقة" style="
-                    position: absolute;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    left: clamp(8px, 2vw, 20px);
-                    width: 50px;
-                    height: 50px;
-                    background-color: rgba(255, 255, 255, 0.3);
-                    border: none;
-                    border-radius: 50%;
-                    color: #ff69b4;
-                    font-size: 1.6em;
-                    cursor: pointer;
-                    backdrop-filter: blur(5px);
-                    -webkit-backdrop-filter: blur(5px);
-                    transition: all 0.3s ease;
-                    z-index: 20;
-                    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                ">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-
-                <button class="nav-btn next-btn" type="button" aria-label="الصورة التالية" style="
-                    position: absolute;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    right: clamp(8px, 2vw, 20px);
-                    width: 50px;
-                    height: 50px;
-                    background-color: rgba(255, 255, 255, 0.3);
-                    border: none;
-                    border-radius: 50%;
-                    color: #ff69b4;
-                    font-size: 1.6em;
-                    cursor: pointer;
-                    backdrop-filter: blur(5px);
-                    -webkit-backdrop-filter: blur(5px);
-                    transition: all 0.3s ease;
-                    z-index: 20;
-                    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                ">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-
-                <div class="counter" style="
-                    position: absolute;
-                    top: 25px;
-                    right: 25px;
-                    background-color: rgba(255, 255, 255, 0.92);
-                    color: #ff69b4;
-                    padding: 10px 20px;
-                    border-radius: 25px;
-                    font-size: 0.95rem;
-                    font-weight: 600;
-                    backdrop-filter: blur(10px);
-                    -webkit-backdrop-filter: blur(10px);
-                    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
-                    z-index: 15;
-                ">1 / ${memories.length}</div>
-
-                <div class="caption-container" style="
-                    position: absolute;
-                    bottom: 25%;
-                    left: 0;
-                    right: 50%;
-                    transform: translate(50%, 50%);
-                    display: flex;
-                    justify-content: center;
-                    z-index: 15;
-                    /* background-color: rgba(255, 255, 255, 0.7); */
-                    backdrop-filter: blur(5px);
-                    -webkit-backdrop-filter: blur(5px);
-                    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
-                ">
-                    <div class="caption" style="
-                        text-align: center;
-                        font-size: clamp(0.85rem, 3vw, 1.1rem);
-                        line-height: 1.5;
-                        overflow-wrap: anywhere;
-                        color: #333;
-                        /* padding: 18px 30px; */
-                        border-radius: 15px;
-                        z-index: 15;
-                        max-width: 80%;
-
-                        transition: all 0.5s ease;
-                        font-weight: 500;
-                    ">${memories[0].caption}</div>
-                </div>
-
-                </div>
-                <button class="finish-gallery-btn" type="button" aria-label="إنهاء عرض الذكريات" style="
-                    position: absolute;
-                    bottom: 10%;
-                    left: 50%;
-                    right: auto;
-                    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-                    padding: 14px 28px;
-                    font-size: 1rem;
-                    font-weight: 600;
-                    background: linear-gradient(135deg, #ff69b4, #ff1493);
-                    color: white;
-                    border: none;
-                    border-radius: 30px;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    z-index: 100;
-                    box-shadow: 0 10px 25px rgba(255, 105, 180, 0.3);
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    opacity: 1;
-                    transform: translateX(-50%);
-                ">
-                    <i class="fas fa-heart"></i> Finish Show
-                </button>
-
-            <style>
-                @keyframes fadeInUp {
-                    from {
-                        opacity: 0;
-                        transform: translateY(30px);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-
-                .carousel-item {
-                    position: absolute;
-                    width: 85%;
-                    height: 85%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    background-color: white;
-                    border-radius: 16px;
-                    box-shadow:
-                        0 15px 40px rgba(0, 0, 0, 0.15),
-                        0 0 0 1px rgba(255, 255, 255, 0.1) inset;
-                    backface-visibility: hidden;
-                    transform-style: preserve-3d;
-                    opacity: 0.7;
-                    transition: all 0.7s cubic-bezier(0.165, 0.84, 0.44, 1);
-                    overflow: hidden;
-                    cursor: pointer;
-                    padding: 15px;
-                }
-
-                .carousel-item .image-container {
-                    width: 100%;
-                    height: 100%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                    border-radius: 12px;
-                }
-
-                .carousel-item .image-container img {
-                    max-width: 100%;
-                    max-height: 100%;
-                    width: auto;
-                    height: auto;
-                    object-fit: contain;
-                    border-radius: 10px;
-                    display: block;
-                }
-
-                .carousel-item.active {
-                    transform: translateZ(0) rotateY(0deg) scale(1.05);
-                    opacity: 1;
-                    z-index: 10;
-                    box-shadow:
-                        0 25px 60px rgba(0, 0, 0, 0.2),
-                        0 0 0 1px rgba(255, 255, 255, 0.2) inset;
-                }
-
-                .carousel-item.active .image-container img {
-                    transform: scale(1.02);
-                    transition: transform 0.3s ease;
-                }
-
-                .carousel-item.prev {
-                    transform: translateZ(-400px) rotateY(-35deg) scale(0.85);
-                    opacity: 0.6;
-                    z-index: 5;
-                    filter: brightness(0.8);
-                }
-
-                .carousel-item.next {
-                    transform: translateZ(-400px) rotateY(35deg) scale(0.85);
-                    opacity: 0.6;
-                    z-index: 5;
-                    filter: brightness(0.8);
-                }
-
-                .nav-btn:hover {
-                    background-color: #ff69b4;
-                    color: white;
-                    transform: translateY(-50%) scale(1.1);
-                    box-shadow: 0 12px 30px rgba(255, 105, 180, 0.3);
-                }
-
-                .caption.visible {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-
-                .finish-gallery-btn.visible {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-
-                .finish-gallery-btn:hover {
-                    transform: translateY(-3px);
-                    box-shadow: 0 15px 30px rgba(255, 105, 180, 0.4);
-                    background: linear-gradient(135deg, #ff1493, #ff0066);
-                }
-
-                @media (max-width: 768px) {
-                    .gallery-container {
-                        width: 95vw;
-                        height: min(65dvh, 620px);
-                        max-height: calc(100dvh - 10rem);
-                    }
-
-                    .carousel-item {
-                        width: 90%;
-                        height: 90%;
-                        padding: 10px;
-                    }
-
-                    .nav-btn {
-                        width: 50px;
-                        height: 50px;
-                        font-size: 1.3em;
-                    }
-
-                    .prev-btn {
-                        left: 10px;
-                    }
-
-                    .next-btn {
-                        right: 10px;
-                    }
-
-                    .caption {
-                        opacity: 1;
-                        transform: translateY(0);
-                        transition: transform 0.35s ease, opacity 0.35s ease;
-                        will-change: transform;
-                    }
-
-                    .counter {
-                        top: 15px;
-                        right: 15px;
-                        padding: 8px 16px;
-                        font-size: 0.85rem;
-                    }
-
-                    .finish-gallery-btn {
-                        bottom: 20px;
-                        right: clamp(8px, 2vw, 20px);
-                        padding: 12px 22px;
-                        font-size: 0.9rem;
-                        max-width: min(90vw, 24rem);
-                    }
-                }
-
-                @media (max-width: 480px) {
-                    .gallery-container {
-                        height: min(60dvh, 520px);
-                        max-height: calc(100dvh - 11rem);
-                    }
-
-                    .nav-btn {
-                        width: 45px;
-                        height: 45px;
-                        font-size: 1.2em;
-                    }
-
-                    .caption {
-                        font-size: 0.9rem;
-                        padding: 12px 18px;
-                    }
-
-                    .finish-gallery-btn {
-                        padding: 10px 18px;
-                        font-size: 0.85rem;
-                    }
-                }
-            </style>
-        `;
-
-        // Initialize the gallery
-        return initGallery(memories);
-
-    } catch (error) {
-        console.error("Error in gallery:", error);
-        // Show error message
-        app.innerHTML = `
-            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; padding: 40px; text-align: center;">
-                <h2 style="color: #ff69b4; margin-bottom: 20px;">Memory Gallery</h2>
-                <p style="opacity: 0.7; margin: 20px 0;">Unable to load the gallery. ${error.message}</p>
-                    <button class="primary-btn" id="galleryErrorFinish" type="button" aria-label="إنهاء التجربة" style="
-                    padding: 12px 24px;
-                    background: linear-gradient(135deg, #ff69b4, #ff1493);
-                    color: white;
-                    border: none;
-                    border-radius: 25px;
-                    cursor: pointer;
-                    font-size: 1rem;
-                ">
-                    <i class="fa-solid fa-heart"></i> Finish Anyway
-                </button>
-            </div>
-        `;
-        const errorFinish = document.getElementById('galleryErrorFinish');
-        const handleErrorFinish = () => endProject();
-        errorFinish?.addEventListener('click', handleErrorFinish);
-        return () => errorFinish?.removeEventListener('click', handleErrorFinish);
+    function getRadius() {
+      const width = stage.clientWidth;
+      return Math.max(145, Math.min(420, width * (width < 520 ? .38 : .34)));
     }
 
-    function initGallery(memories) {
-        const carouselInner = document.querySelector('.carousel-inner');
-        const caption = document.querySelector('.caption');
-        const counter = document.querySelector('.counter');
-        const finishBtn = document.querySelector('.finish-gallery-btn');
-
-        let items = [];
-        let currentIndex = 0;
-        let hasInteracted = false;
-        let finishRevealTimeout = null;
-
-        // Create carousel items
-        memories.forEach((item, index) => {
-            const itemEl = document.createElement('div');
-            itemEl.className = 'carousel-item';
-            itemEl.dataset.index = index;
-            itemEl.dataset.caption = item.caption;
-
-            // Create image container
-            const imageContainer = document.createElement('div');
-            imageContainer.className = 'image-container';
-
-            // Create image element
-            const img = document.createElement('img');
-            img.src = item.image;
-            img.alt = item.caption;
-            img.style.cssText = `
-                max-width: 100%;
-                max-height: 100%;
-                width: auto;
-                height: auto;
-                object-fit: contain;
-                border-radius: 10px;
-                display: block;
-            `;
-
-            // Use the visible image for loading and error handling to avoid a duplicate Image object.
-            img.onload = () => {
-                console.log(`Image ${index + 1} loaded successfully`);
-                // If image is too small, add some styling
-                if (img.naturalWidth < 400 || img.naturalHeight < 300) {
-                    img.style.border = '1px solid #eee';
-                    img.style.padding = '10px';
-                    img.style.backgroundColor = '#f9f9f9';
-                }
-            };
-            img.onerror = () => {
-                console.error(`Failed to load image ${index + 1}: ${item.image}`);
-                imageContainer.innerHTML = `
-                    <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ff69b4; padding: 20px; text-align: center;">
-                        <div style="font-size: 2rem; margin-bottom: 10px;">📷</div>
-                        <div style="font-size: 1.2rem; font-weight: 600;">Memory ${index + 1}</div>
-                        <div style="font-size: 0.9rem; margin-top: 10px; opacity: 0.7;">${item.caption}</div>
-                    </div>
-                `;
-            };
-
-            imageContainer.appendChild(img);
-            itemEl.appendChild(imageContainer);
-
-            // Set positions
-            if (index === 0) {
-                itemEl.classList.add('active');
-            } else if (index === 1) {
-                itemEl.classList.add('next');
-            } else if (index === memories.length - 1) {
-                itemEl.classList.add('prev');
-            }
-
-            carouselInner.appendChild(itemEl);
-            items.push(itemEl);
-        });
-
-        // Initialize caption and counter
-        updateDisplay();
-
-        // Navigation functions
-        function goToIndex(index) {
-            // Remove classes from all
-            items.forEach(item => item.classList.remove('active', 'prev', 'next'));
-
-            // Set new active
-            const newIndex = ((index % memories.length) + memories.length) % memories.length;
-            items[newIndex].classList.add('active');
-
-            // Set previous and next
-            const prevIndex = (newIndex - 1 + memories.length) % memories.length;
-            const nextIndex = (newIndex + 1) % memories.length;
-
-            items[prevIndex].classList.add('prev');
-            items[nextIndex].classList.add('next');
-
-            // Update display
-            currentIndex = newIndex;
-            updateDisplay();
-
-            // Show finish button after first interaction
-            if (!hasInteracted) {
-                finishRevealTimeout = setTimeout(() => {
-                    finishBtn.classList.add('visible');
-                }, 500);
-                hasInteracted = true;
-            }
-        }
-
-        function updateDisplay() {
-            // Update caption
-            const captionText = items[currentIndex].dataset.caption;
-            caption.textContent = captionText;
-            caption.classList.add('visible');
-
-            // Update counter
-            counter.textContent = `${currentIndex + 1} / ${memories.length}`;
-
-            // Remove visible class after animation
-
-        }
-
-        // Button click handlers
-        const nextButton = document.querySelector('.next-btn');
-        const prevButton = document.querySelector('.prev-btn');
-        const handleNextClick = () => {
-            goToIndex(currentIndex + 1);
-        };
-
-        const handlePrevClick = () => {
-            goToIndex(currentIndex - 1);
-        };
-        nextButton.addEventListener('click', handleNextClick);
-        prevButton.addEventListener('click', handlePrevClick);
-
-        // Click on image to advance
-        const handleCarouselClick = (e) => {
-            if (e.target.closest('.carousel-item')) {
-                goToIndex(currentIndex + 1);
-            }
-        };
-        carouselInner.addEventListener('click', handleCarouselClick);
-
-        // Swipe gesture support
-        let startX = 0;
-        let startY = 0;
-
-        const handleTouchStart = (e) => {
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
-        };
-
-        const handleTouchEnd = (e) => {
-            const endX = e.changedTouches[0].clientX;
-            const endY = e.changedTouches[0].clientY;
-            const diffX = startX - endX;
-            const diffY = startY - endY;
-
-            // Only horizontal swipes
-            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
-                if (diffX > 0) {
-                    // Swipe left → next
-                    goToIndex(currentIndex + 1);
-                } else {
-                    // Swipe right → previous
-                    goToIndex(currentIndex - 1);
-                }
-            }
-        };
-        document.addEventListener('touchstart', handleTouchStart);
-        document.addEventListener('touchend', handleTouchEnd);
-
-        // Keyboard navigation
-        const handleKeyDown = (e) => {
-            if (e.key === 'ArrowRight' || e.key === ' ') {
-                goToIndex(currentIndex + 1);
-            } else if (e.key === 'ArrowLeft') {
-                goToIndex(currentIndex - 1);
-            }
-        };
-        document.addEventListener('keydown', handleKeyDown);
-
-
-        // Finish button click
-        const handleFinishClick = () => {
-            console.log("Finish button clicked");
-            endProject();
-        };
-        finishBtn.addEventListener('click', handleFinishClick);
-
-        // Show finish button after 10 seconds if no interaction
-        return () => {
-            if (finishRevealTimeout !== null) clearTimeout(finishRevealTimeout);
-            nextButton.removeEventListener('click', handleNextClick);
-            prevButton.removeEventListener('click', handlePrevClick);
-            carouselInner.removeEventListener('click', handleCarouselClick);
-            document.removeEventListener('touchstart', handleTouchStart);
-            document.removeEventListener('touchend', handleTouchEnd);
-            document.removeEventListener('keydown', handleKeyDown);
-            finishBtn.removeEventListener('click', handleFinishClick);
-        };
+    function renderOrbit() {
+      radius = getRadius();
+      cards.forEach((card, index) => {
+        if (index === selectedIndex) return;
+        const angle = index * orbitStep + rotation;
+        const radians = angle * Math.PI / 180;
+        const depth = (Math.cos(radians) + 1) / 2;
+        const scale = .68 + depth * .32;
+        const opacity = .3 + depth * .7;
+        card.style.transform = `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${radius}px) scale(${scale})`;
+        card.style.opacity = String(opacity);
+        card.style.filter = `brightness(${.66 + depth * .34})`;
+        card.style.zIndex = String(Math.round(depth * 100));
+      });
+      counter.textContent = selectedIndex < 0 ? `${memories.length} ذكريات` : `${selectedIndex + 1} / ${memories.length}`;
     }
+
+    function selectCard(index) {
+      clearTimeout(revealTimer);
+      selectedIndex = index;
+      stage.classList.add('is-detail');
+      cards.forEach((card, cardIndex) => {
+        const isSelected = cardIndex === index;
+        card.classList.toggle('is-selected', isSelected);
+        card.setAttribute('aria-hidden', String(!isSelected));
+        card.tabIndex = isSelected ? 0 : -1;
+      });
+      renderOrbit();
+      const selectedCard = cards[index];
+      selectedCard.focus({ preventScroll: true });
+      revealTimer = setTimeout(() => {
+        if (selectedIndex === index) selectedCard.classList.add('is-flipped');
+      }, reducedMotion ? 0 : 620);
+    }
+
+    function closeCard() {
+      clearTimeout(revealTimer);
+      const previousCard = selectedIndex >= 0 ? cards[selectedIndex] : null;
+      if (previousCard) {
+        previousCard.classList.remove('is-flipped', 'is-selected');
+        previousCard.setAttribute('aria-hidden', 'false');
+        previousCard.tabIndex = 0;
+      }
+      selectedIndex = -1;
+      stage.classList.remove('is-detail');
+      cards.forEach((card) => {
+        card.setAttribute('aria-hidden', 'false');
+        card.tabIndex = 0;
+      });
+      renderOrbit();
+      previousCard?.focus({ preventScroll: true });
+    }
+
+    function rotateBy(amount) {
+      if (selectedIndex >= 0) return;
+      rotation += amount * orbitStep;
+      renderOrbit();
+    }
+
+    const handlePointerDown = (event) => {
+      if (selectedIndex >= 0) return;
+      dragState = { pointerId: event.pointerId, startX: event.clientX, lastX: event.clientX, moved: false };
+      stage.classList.add('is-dragging');
+      stage.setPointerCapture?.(event.pointerId);
+    };
+    const handlePointerMove = (event) => {
+      if (!dragState || dragState.pointerId !== event.pointerId || selectedIndex >= 0) return;
+      const delta = event.clientX - dragState.lastX;
+      if (Math.abs(event.clientX - dragState.startX) > 6) dragState.moved = true;
+      rotation += delta * .42;
+      dragState.lastX = event.clientX;
+      renderOrbit();
+    };
+    const handlePointerEnd = (event) => {
+      if (!dragState || dragState.pointerId !== event.pointerId) return;
+      stage.classList.remove('is-dragging');
+      stage.releasePointerCapture?.(event.pointerId);
+      window.setTimeout(() => { dragState = null; }, 0);
+    };
+    const handleResize = () => {
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => { resizeFrame = null; renderOrbit(); });
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && selectedIndex >= 0) closeCard();
+      else if (event.key === 'ArrowLeft') rotateBy(1);
+      else if (event.key === 'ArrowRight') rotateBy(-1);
+    };
+
+    stage.addEventListener('pointerdown', handlePointerDown);
+    stage.addEventListener('pointermove', handlePointerMove);
+    stage.addEventListener('pointerup', handlePointerEnd);
+    stage.addEventListener('pointercancel', handlePointerEnd);
+    previousButton.addEventListener('click', () => rotateBy(1));
+    nextButton.addEventListener('click', () => rotateBy(-1));
+    closeButton.addEventListener('click', closeCard);
+    finishButton.addEventListener('click', endProject);
+    window.addEventListener('resize', handleResize, { passive: true });
+    document.addEventListener('keydown', handleKeyDown);
+    cards.forEach((card) => { card.tabIndex = 0; });
+    renderOrbit();
+
+    return () => {
+      clearTimeout(revealTimer);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      stage.removeEventListener('pointerdown', handlePointerDown);
+      stage.removeEventListener('pointermove', handlePointerMove);
+      stage.removeEventListener('pointerup', handlePointerEnd);
+      stage.removeEventListener('pointercancel', handlePointerEnd);
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('keydown', handleKeyDown);
+      cardCleanups.forEach((cleanup) => cleanup());
+    };
+  }
+
+  function escapeAttribute(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[character]));
+  }
 }
