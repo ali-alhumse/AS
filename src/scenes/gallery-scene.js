@@ -3,7 +3,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     <div class="memory-orbit-scene" aria-labelledby="memoryOrbitTitle">
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
-        <h1 id="memoryOrbitTitle">حلقة من الذكريات</h1>
+        <h1 id="memoryOrbitTitle">معرض الصور</h1>
         <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
       </div>
       <div class="memory-orbit-loading" role="status" aria-live="polite">
@@ -210,7 +210,16 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-orbit-card.is-selected .memory-card-inner { box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, .42), 0 0 2.5rem rgba(255, 111, 191, .52); }
         .memory-orbit-card.is-selected .memory-card-front img { filter: saturate(1.06) contrast(1.04); }
 
-        .memory-orbit-controls { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: .75rem; }
+        .memory-orbit-controls {
+          position: relative;
+          z-index: 4;
+          display: grid;
+          justify-items: center;
+          gap: .45rem;
+          width: min(100%, 34rem);
+          margin: -.45rem auto 0;
+        }
+        .memory-orbit-control-row { display: flex; align-items: center; justify-content: center; gap: .75rem; }
         .orbit-action {
           min-width: 3rem;
           min-height: 3rem;
@@ -228,6 +237,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .orbit-action:hover { transform: translateY(-2px); background: rgba(255, 111, 191, .2); box-shadow: 0 .8rem 1.7rem rgba(255, 111, 191, .16); }
         .orbit-action:focus-visible { outline: 2px solid var(--orbit-pink-bright); outline-offset: 3px; }
         .orbit-action-primary { border-color: transparent; background: linear-gradient(135deg, #ff72b6, #9567dc); }
+        .orbit-finish { width: 100%; justify-content: center; }
         .orbit-close { display: none; }
         .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-close { display: inline-flex; align-items: center; justify-content: center; }
         .memory-orbit-counter { min-width: 5rem; color: rgba(255, 242, 252, .72); text-align: center; font-size: .82rem; }
@@ -255,17 +265,19 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       </style>
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
-        <h1 id="memoryOrbitTitle">حلقة من الذكريات</h1>
+        <h1 id="memoryOrbitTitle">معرض الصور</h1>
         <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
       </div>
       <div class="memory-orbit-stage" role="region" aria-label="مدار الذكريات ثلاثي الأبعاد">
         <div class="memory-orbit-ring"></div>
       </div>
       <div class="memory-orbit-controls">
-        <button class="orbit-action orbit-prev" type="button" aria-label="تدوير الذكريات إلى اليسار">‹</button>
-        <span class="memory-orbit-counter" aria-live="polite"></span>
-        <button class="orbit-action orbit-next" type="button" aria-label="تدوير الذكريات إلى اليمين">›</button>
-        <button class="orbit-action orbit-close" type="button" aria-label="إغلاق الرسالة والعودة إلى المدار">العودة للمدار</button>
+        <div class="memory-orbit-control-row">
+          <button class="orbit-action orbit-prev" type="button" aria-label="تدوير الذكريات إلى اليسار">‹</button>
+          <span class="memory-orbit-counter" aria-live="polite"></span>
+          <button class="orbit-action orbit-next" type="button" aria-label="تدوير الذكريات إلى اليمين">›</button>
+          <button class="orbit-action orbit-close" type="button" aria-label="إغلاق الرسالة والعودة إلى المدار">العودة للمدار</button>
+        </div>
         <button class="orbit-action orbit-action-primary orbit-finish" type="button">إنهاء العرض</button>
       </div>
       <p class="memory-orbit-hint">اسحبي يميناً أو يساراً للتدوير · اضغطي على البطاقة لقلبها</p>

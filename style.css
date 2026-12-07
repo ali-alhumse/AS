@@ -325,7 +325,7 @@ button:focus-visible {
 .cake-age {
   position: absolute;
   left: 50%;
-  top: 82%;
+  top: 82% !important;
   z-index: 3;
   transform: translate(-50%, -50%);
   color: #fff2ad;
@@ -719,7 +719,7 @@ button:focus-visible {
   }
 
   .cake-age {
-    top: 82%;
+    top: 82% !important;
     font-size: clamp(1.8rem, 7vw, 3.2rem);
   }
 
