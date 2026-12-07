@@ -344,6 +344,10 @@ button:focus-visible {
   filter: drop-shadow(0 0 0.35rem rgba(255, 213, 99, 0.86)) drop-shadow(0 0.25rem 0.35rem rgba(93, 38, 5, 0.42));
 }
 
+.cake-age[hidden] {
+  display: none;
+}
+
 .cake-celebration {
   position: absolute;
   inset: 0;
@@ -368,31 +372,15 @@ button:focus-visible {
   transform: translate(-50%, -50%);
   color: #e9fbff;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(0.95rem, 3.4vw, 1.55rem);
+  font-size: clamp(1.15rem, 4.5vw, 2rem);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
   text-shadow:
     0 0 0.35rem rgba(255, 255, 255, 0.95),
     0 0 1rem rgba(69, 207, 255, 0.95),
     0 0 2rem rgba(126, 103, 255, 0.62);
   animation: cakeLovePulse 2.6s ease-in-out infinite;
-}
-
-.cake-celebration-copy::before {
-  content: '♥';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -1;
-  color: rgba(70, 203, 255, 0.11);
-  font-family: Georgia, serif;
-  font-size: clamp(9rem, 28vw, 15rem);
-  line-height: 0.7;
-  transform: translate(-50%, -50%);
-  text-shadow:
-    0 0 1.2rem rgba(70, 203, 255, 0.85),
-    0 0 3rem rgba(126, 103, 255, 0.48);
 }
 
 @keyframes cakeLovePulse {

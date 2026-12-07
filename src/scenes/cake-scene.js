@@ -25,7 +25,6 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
   let animationId = null;
   let lastFrameTime = 0;
   let time = 0;
-  let glowPhase = 0;
 
   const heartPoint = (t, size = 1) => {
     const x = 16 * Math.pow(Math.sin(t), 3);
@@ -111,7 +110,6 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     const frameScale = deltaMs / 16.67;
     lastFrameTime = timestamp;
     time += 0.01 * frameScale;
-    glowPhase += 0.03 * frameScale;
     ctx.clearRect(0, 0, width, height);
     drawBackgroundHearts(frameScale);
 
@@ -136,19 +134,6 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
       ctx.fill();
     });
 
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.max(13, Math.min(25, heartSize * 0.105))}px Georgia, serif`;
-    const textGradient = ctx.createLinearGradient(centerX - heartSize * 0.7, centerY, centerX + heartSize * 0.7, centerY);
-    textGradient.addColorStop(0, '#e9fbff');
-    textGradient.addColorStop(0.5, '#8ee8ff');
-    textGradient.addColorStop(1, '#d8c7ff');
-    ctx.shadowColor = '#45cfff';
-    ctx.shadowBlur = 12 + Math.sin(glowPhase) * 4;
-    ctx.fillStyle = textGradient;
-    ctx.fillText('I LOVE YOU', centerX, centerY + heartSize * 0.02);
-    ctx.restore();
   };
 
   const animate = (timestamp) => {
@@ -184,7 +169,7 @@ export function renderCakeScene({ app, nextSlide }) {
   app.innerHTML = `
     <div class="scene-viewport cake-viewport">
       <canvas id="cakeCanvas" aria-label="مشهد كيكة عيد الميلاد ثلاثية الأبعاد"></canvas>
-      <div class="cake-age" aria-label="عيد الميلاد الحادي والعشرون">21</div>
+      <div class="cake-age" aria-label="عيد الميلاد الحادي والعشرون" hidden>21</div>
       <div class="cake-hearts" aria-hidden="true">
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
@@ -211,6 +196,7 @@ export function renderCakeScene({ app, nextSlide }) {
   const viewport = app.querySelector('.cake-viewport');
   const canvas = app.querySelector('#cakeCanvas');
   const fallback = app.querySelector('#cakeFallback');
+  const age = app.querySelector('.cake-age');
   const nextButton = app.querySelector('#nextFromCake');
   const hint = app.querySelector('#cakeHint');
   const hintCopy = app.querySelector('#cakeHintCopy');
@@ -237,6 +223,7 @@ export function renderCakeScene({ app, nextSlide }) {
     console.warn('Cake 3D unavailable; using fallback art.', error);
     canvas.hidden = true;
     fallback.hidden = false;
+    age.hidden = false;
   }
 
   function revealMessage(element, copy, createContent) {
@@ -508,6 +495,7 @@ export function renderCakeScene({ app, nextSlide }) {
     });
     cakeStage.scale.setScalar(0.94);
     loaded = true;
+    age.hidden = false;
     resize();
     if (prefersReducedMotion) renderer?.render(scene, camera);
   }
