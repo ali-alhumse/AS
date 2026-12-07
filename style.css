@@ -274,6 +274,7 @@ button:focus-visible {
 }
 
 .cake-viewport {
+  isolation: isolate;
   background:
     radial-gradient(circle at 50% 38%, rgba(218, 145, 255, 0.22), transparent 28%),
     radial-gradient(circle at 50% 80%, rgba(255, 168, 213, 0.12), transparent 34%),
@@ -283,6 +284,35 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
 }
+
+.cake-hearts {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.cake-heart {
+  position: absolute;
+  left: var(--heart-left);
+  bottom: -2.5rem;
+  color: rgba(255, 128, 190, 0.62);
+  font-size: var(--heart-size);
+  line-height: 1;
+  text-shadow: 0 0 1rem rgba(255, 111, 184, 0.36);
+  opacity: 0;
+  animation: cakeHeartRise var(--heart-speed) linear var(--heart-delay) infinite;
+}
+
+.cake-heart:nth-child(1) { --heart-left: 8%; --heart-size: 0.8rem; --heart-speed: 12s; --heart-delay: -7s; }
+.cake-heart:nth-child(2) { --heart-left: 19%; --heart-size: 1.1rem; --heart-speed: 15s; --heart-delay: -12s; }
+.cake-heart:nth-child(3) { --heart-left: 32%; --heart-size: 0.7rem; --heart-speed: 11s; --heart-delay: -4s; }
+.cake-heart:nth-child(4) { --heart-left: 45%; --heart-size: 1.25rem; --heart-speed: 14s; --heart-delay: -10s; }
+.cake-heart:nth-child(5) { --heart-left: 59%; --heart-size: 0.85rem; --heart-speed: 13s; --heart-delay: -6s; }
+.cake-heart:nth-child(6) { --heart-left: 72%; --heart-size: 1rem; --heart-speed: 16s; --heart-delay: -13s; }
+.cake-heart:nth-child(7) { --heart-left: 85%; --heart-size: 0.75rem; --heart-speed: 12s; --heart-delay: -3s; }
+.cake-heart:nth-child(8) { --heart-left: 95%; --heart-size: 1.2rem; --heart-speed: 15s; --heart-delay: -9s; }
 
 .cake-viewport #cakeCanvas {
   inset: 0;
@@ -358,7 +388,7 @@ button:focus-visible {
 .cake-hint {
   position: absolute;
   left: 50%;
-  bottom: calc(2rem + var(--safe-bottom));
+  top: calc(var(--safe-top) + clamp(3.5rem, 13vh, 8rem));
   transform: translateX(-50%);
   width: min(90%, 32rem);
   padding: 0.75rem 1.25rem;
@@ -399,13 +429,20 @@ button:focus-visible {
   50% { transform: translateX(-50%) translateY(-6px); opacity: 1; }
 }
 
+@keyframes cakeHeartRise {
+  0% { transform: translate3d(0, 0, 0) rotate(-12deg) scale(0.75); opacity: 0; }
+  12% { opacity: 0.5; }
+  78% { opacity: 0.38; }
+  100% { transform: translate3d(1.25rem, -115vh, 0) rotate(22deg) scale(1.1); opacity: 0; }
+}
+
 @media (max-width: 480px) {
   .slide {
     padding-inline: 1rem;
   }
 
   .cake-hint {
-    bottom: calc(1rem + var(--safe-bottom));
+    top: calc(var(--safe-top) + clamp(3.25rem, 12vh, 6rem));
   }
 
   .cake-continue {
@@ -424,7 +461,7 @@ button:focus-visible {
 
   .cake-hint {
     width: min(70%, 30rem);
-    bottom: calc(0.5rem + var(--safe-bottom));
+    top: calc(0.5rem + var(--safe-top));
   }
 
   .cake-continue {

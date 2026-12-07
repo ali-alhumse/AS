@@ -7,6 +7,11 @@ export function renderCakeScene({ app, nextSlide }) {
   app.innerHTML = `
     <div class="scene-viewport cake-viewport">
       <canvas id="cakeCanvas" aria-label="مشهد كيكة عيد الميلاد ثلاثية الأبعاد"></canvas>
+      <div class="cake-hearts" aria-hidden="true">
+        <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
+        <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
+        <span class="cake-heart">♥</span><span class="cake-heart">♥</span>
+      </div>
       <div class="cake-fallback" id="cakeFallback" hidden>
         <div class="cake-fallback-art" aria-hidden="true">
           <span class="fallback-candle c1"></span><span class="fallback-candle c2"></span><span class="fallback-candle c3"></span><span class="fallback-candle c4"></span><span class="fallback-candle c5"></span>
@@ -102,7 +107,8 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     camera.aspect = width / height;
-    camera.position.z = camera.aspect < 0.8 ? 8.1 : 5.9;
+    camera.position.x = 0;
+    camera.position.z = camera.aspect < 0.8 ? 8.5 : 6.2;
     camera.position.y = camera.aspect < 0.8 ? 1.8 : 1.45;
     camera.lookAt(0, -0.18, 0);
     camera.updateProjectionMatrix();
@@ -110,8 +116,9 @@ export function renderCakeScene({ app, nextSlide }) {
 
   function buildCandle(index, topY, width, depth) {
     const group = new THREE.Group();
-    const x = (index - 2) * 0.31;
-    const z = index % 2 === 0 ? 0.08 : -0.08;
+    const spacing = Math.min(width, depth) * 0.125;
+    const x = (index - 2) * spacing;
+    const z = (index % 2 === 0 ? 1 : -1) * Math.min(depth * 0.035, 0.08);
     group.position.set(x, topY + 0.22, z);
     const body = new THREE.Mesh(
       new THREE.CylinderGeometry(0.055, 0.055, 0.42, 16),
@@ -158,9 +165,9 @@ export function renderCakeScene({ app, nextSlide }) {
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
     const maxDimension = Math.max(size.x, size.y, size.z) || 1;
-    model.position.sub(center);
-    model.scale.setScalar(2.55 / maxDimension);
-    model.position.y = -0.3;
+    const modelScale = 2.55 / maxDimension;
+    model.scale.setScalar(modelScale);
+    model.position.set(-center.x * modelScale, -0.3, -center.z * modelScale);
     model.traverse((object) => {
       if (!object.isMesh) return;
       object.castShadow = false;
@@ -171,6 +178,7 @@ export function renderCakeScene({ app, nextSlide }) {
     const normalizedBounds = new THREE.Box3().setFromObject(model);
     const normalizedSize = normalizedBounds.getSize(new THREE.Vector3());
     for (let i = 0; i < 5; i += 1) buildCandle(i, normalizedBounds.max.y, normalizedSize.x, normalizedSize.z);
+    cakeStage.scale.setScalar(0.94);
     loaded = true;
     resize();
   }
@@ -214,12 +222,12 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x160d29);
+    scene.background = null;
     cakeStage = new THREE.Group();
     cakeStage.rotation.x = -0.025;
     scene.add(cakeStage);
     camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0.26, 1.8, 8.1);
+    camera.position.set(0, 1.8, 8.5);
     camera.lookAt(0, -0.18, 0);
     scene.add(new THREE.HemisphereLight(0xffd8ed, 0x211535, 1.65));
     const keyLight = new THREE.DirectionalLight(0xffd4b0, 3.2);
