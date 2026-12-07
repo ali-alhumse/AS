@@ -25,6 +25,8 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
   let animationId = null;
   let lastFrameTime = 0;
   let time = 0;
+  let revealElapsed = 0;
+  let revealComplete = false;
 
   const heartPoint = (t, size = 1) => {
     const x = 16 * Math.pow(Math.sin(t), 3);
@@ -37,11 +39,12 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
 
   const particles = Array.from({ length: 520 }, () => {
     const angle = Math.random() * Math.PI * 2;
-    const point = heartPoint(angle, 0.5 + Math.random() * 0.5);
     return {
-      x: point.x,
-      y: point.y,
+      x: 0,
+      y: 0,
       angle,
+      shapeSize: 0.5 + Math.random() * 0.5,
+      revealDelay: Math.random() * 0.45,
       orbitRadius: 3 + Math.random() * 11,
       size: 1.2 + Math.random() * 1.8,
       speed: 0.0018 + Math.random() * 0.0028,
@@ -80,6 +83,12 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     centerX = width / 2;
     centerY = height * (width < 480 ? 0.43 : 0.44);
     heartSize = Math.min(width, height) * (width < 480 ? 0.78 : 0.72);
+    if (!revealComplete) {
+      particles.forEach((particle) => {
+        particle.x = centerX;
+        particle.y = centerY;
+      });
+    }
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
@@ -110,25 +119,35 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     const frameScale = deltaMs / 16.67;
     lastFrameTime = timestamp;
     time += 0.01 * frameScale;
+    if (!revealComplete) {
+      revealElapsed += deltaMs / 1000;
+      if (revealElapsed >= 1.8) revealComplete = true;
+    }
     ctx.clearRect(0, 0, width, height);
     drawBackgroundHearts(frameScale);
 
     particles.forEach((particle, index) => {
       particle.angle += particle.speed * frameScale;
-      const point = heartPoint(particle.angle, 0.8);
+      const revealProgress = revealComplete
+        ? 1
+        : Math.min(1, Math.max(0, (revealElapsed - particle.revealDelay) / 1.35));
+      const easedReveal = revealProgress * revealProgress * (3 - 2 * revealProgress);
+      const point = heartPoint(particle.angle, particle.shapeSize);
       const orbitX = Math.cos(particle.angle + particle.offset) * particle.orbitRadius;
       const orbitY = Math.sin(particle.angle + particle.offset) * particle.orbitRadius;
-      particle.x += (point.x + orbitX - particle.x) * 0.06;
-      particle.y += (point.y + orbitY - particle.y) * 0.06;
+      const targetX = centerX + (point.x + orbitX - centerX) * easedReveal;
+      const targetY = centerY + (point.y + orbitY - centerY) * easedReveal;
+      particle.x += (targetX - particle.x) * (revealComplete ? 0.06 : 0.12);
+      particle.y += (targetY - particle.y) * (revealComplete ? 0.06 : 0.12);
       const pulse = 0.8 + (Math.sin(time + particle.offset) + 1) * 0.1;
       const color = `hsl(${particle.hue}, 88%, ${70 + (index % 3) * 5}%)`;
       ctx.beginPath();
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.16 * (0.2 + easedReveal * 0.8);
       ctx.fillStyle = color;
       ctx.arc(particle.x, particle.y, particle.size * 3.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.globalAlpha = 0.95;
+      ctx.globalAlpha = 0.95 * (0.2 + easedReveal * 0.8);
       ctx.fillStyle = '#fff7fc';
       ctx.arc(particle.x, particle.y, particle.size * pulse * 0.42, 0, Math.PI * 2);
       ctx.fill();
