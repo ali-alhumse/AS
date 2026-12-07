@@ -692,7 +692,6 @@ button:focus-visible {
   }
 
   .cake-age {
-    top: 70%;
     font-size: clamp(3rem, 16vw, 5rem);
   }
 
@@ -720,8 +719,8 @@ button:focus-visible {
   }
 
   .cake-age {
-    top: 78%;
-    font-size: clamp(2.5rem, 9vw, 4.5rem);
+    top: 82%;
+    font-size: clamp(1.8rem, 7vw, 3.2rem);
   }
 
   .cake-continue {
