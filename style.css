@@ -322,6 +322,28 @@ button:focus-visible {
   z-index: 1;
 }
 
+.cake-age {
+  position: absolute;
+  left: 50%;
+  top: 76%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  color: #fff2ad;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3.2rem, 12vw, 6.5rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+  pointer-events: none;
+  user-select: none;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.72);
+  background: linear-gradient(180deg, #fff8c5 0%, #ffd166 45%, #c88624 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 0.35rem rgba(255, 213, 99, 0.86)) drop-shadow(0 0.25rem 0.35rem rgba(93, 38, 5, 0.42));
+}
+
 .cake-celebration {
   position: absolute;
   inset: 0;
@@ -344,7 +366,7 @@ button:focus-visible {
   top: 44%;
   z-index: 2;
   transform: translate(-50%, -50%);
-  color: #fff5fb;
+  color: #e9fbff;
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(0.95rem, 3.4vw, 1.55rem);
   font-weight: 700;
@@ -352,8 +374,8 @@ button:focus-visible {
   white-space: nowrap;
   text-shadow:
     0 0 0.35rem rgba(255, 255, 255, 0.95),
-    0 0 1rem rgba(255, 95, 169, 0.9),
-    0 0 2rem rgba(255, 95, 169, 0.55);
+    0 0 1rem rgba(69, 207, 255, 0.95),
+    0 0 2rem rgba(126, 103, 255, 0.62);
   animation: cakeLovePulse 2.6s ease-in-out infinite;
 }
 
@@ -363,14 +385,14 @@ button:focus-visible {
   left: 50%;
   top: 50%;
   z-index: -1;
-  color: rgba(255, 105, 180, 0.1);
+  color: rgba(70, 203, 255, 0.11);
   font-family: Georgia, serif;
   font-size: clamp(9rem, 28vw, 15rem);
   line-height: 0.7;
   transform: translate(-50%, -50%);
   text-shadow:
-    0 0 1.2rem rgba(255, 128, 190, 0.75),
-    0 0 3rem rgba(255, 105, 180, 0.4);
+    0 0 1.2rem rgba(70, 203, 255, 0.85),
+    0 0 3rem rgba(126, 103, 255, 0.48);
 }
 
 @keyframes cakeLovePulse {
@@ -391,8 +413,8 @@ button:focus-visible {
   width: var(--petal-size);
   height: calc(var(--petal-size) * 0.7);
   border-radius: 100% 0 100% 0;
-  background: linear-gradient(135deg, #ffd8eb, #ff7db8);
-  box-shadow: 0 0 0.65rem rgba(255, 150, 204, 0.32);
+  background: linear-gradient(135deg, #d7f8ff, #73cfff 54%, #a994ff);
+  box-shadow: 0 0 0.65rem rgba(106, 205, 255, 0.38);
   opacity: 0;
   transform: rotate(var(--petal-rotation));
   animation: cakePetalFall var(--petal-duration) ease-in var(--petal-delay) infinite;
@@ -650,6 +672,11 @@ button:focus-visible {
     padding-inline: 1rem;
   }
 
+  .cake-age {
+    top: 65%;
+    font-size: clamp(3rem, 16vw, 5rem);
+  }
+
   .cake-hint {
     top: calc(var(--safe-top) + clamp(2.25rem, 8vh, 4.5rem));
   }
@@ -671,6 +698,11 @@ button:focus-visible {
   .cake-hint {
     width: min(70%, 30rem);
     top: calc(0.25rem + var(--safe-top));
+  }
+
+  .cake-age {
+    top: 72%;
+    font-size: clamp(2.5rem, 9vw, 4.5rem);
   }
 
   .cake-continue {
