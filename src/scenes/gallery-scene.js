@@ -164,6 +164,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-orbit-card:focus-visible { outline: 2px solid var(--orbit-pink-bright); outline-offset: .45rem; }
         .memory-orbit-card[aria-hidden="true"] { pointer-events: none; }
+        .memory-orbit-stage.is-detail .memory-orbit-card:not(.is-selected) {
+          opacity: 0 !important;
+          pointer-events: none;
+        }
         .memory-card-inner {
           position: relative;
           display: block;
@@ -238,7 +242,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           z-index: 1000 !important;
           opacity: 1 !important;
           filter: none !important;
-          transform: translate(-50%, -50%) translateZ(8rem) scale(1.22) !important;
+          transform: translate(-50%, -50%) translateZ(14rem) scale(1.32) !important;
           transition-duration: .65s;
         }
         .memory-orbit-card.is-selected .memory-card-inner { box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, .42), 0 0 2.5rem rgba(255, 111, 191, .52); }
@@ -287,8 +291,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
-          .memory-orbit-card { width: clamp(6.4rem, 29vw, 9rem); }
-          .memory-orbit-card.is-selected { transform: translate(-50%, -50%) translateZ(4rem) scale(1.08) !important; }
+          .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
+          .memory-orbit-card.is-selected { transform: translate(-50%, -50%) translateZ(8rem) scale(1.22) !important; }
           .memory-orbit-hint { display: none; }
           .orbit-action { min-height: 2.8rem; padding-inline: .85rem; }
         }
@@ -368,13 +372,18 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         selectCard(index);
       };
+      const stopCardPointerDown = (event) => event.stopPropagation();
+      card.addEventListener('pointerdown', stopCardPointerDown);
       card.addEventListener('click', handleCardClick);
-      cardCleanups.push(() => card.removeEventListener('click', handleCardClick));
+      cardCleanups.push(() => {
+        card.removeEventListener('pointerdown', stopCardPointerDown);
+        card.removeEventListener('click', handleCardClick);
+      });
     });
 
     function getRadius() {
       const width = stage.clientWidth;
-      return Math.max(145, Math.min(420, width * (width < 520 ? .38 : .34)));
+      return Math.max(145, Math.min(420, width * (width < 700 ? .52 : .34)));
     }
 
     function renderOrbit() {
@@ -406,6 +415,14 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       });
       renderOrbit();
       const selectedCard = cards[index];
+      const isSmallViewport = window.matchMedia('(max-width: 700px)').matches;
+      const selectedDepth = isSmallViewport ? '8rem' : '14rem';
+      const selectedScale = isSmallViewport ? '1.22' : '1.32';
+      selectedCard.style.setProperty(
+        'transform',
+        `translate(-50%, -50%) translateZ(${selectedDepth}) scale(${selectedScale})`,
+        'important',
+      );
       selectedCard.focus({ preventScroll: true });
       revealTimer = setTimeout(() => {
         if (selectedIndex === index) selectedCard.classList.add('is-flipped');
@@ -417,6 +434,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const previousCard = selectedIndex >= 0 ? cards[selectedIndex] : null;
       if (previousCard) {
         previousCard.classList.remove('is-flipped', 'is-selected');
+        previousCard.style.removeProperty('transform');
         previousCard.setAttribute('aria-hidden', 'false');
         previousCard.tabIndex = 0;
       }
@@ -438,6 +456,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
     const handlePointerDown = (event) => {
       if (selectedIndex >= 0) return;
+      if (event.target.closest('.memory-orbit-card')) return;
       dragState = { pointerId: event.pointerId, startX: event.clientX, lastX: event.clientX, moved: false };
       stage.classList.add('is-dragging');
       stage.setPointerCapture?.(event.pointerId);
