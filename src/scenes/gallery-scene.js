@@ -111,15 +111,23 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-orbit-instruction { margin: .45rem 0 0; color: rgba(255, 242, 252, .68); font-size: clamp(.78rem, 1.7vw, 1rem); }
 
+        .memory-orbit-scene:not(.is-orbit-mode) { grid-template-rows: auto auto auto; overflow-x: hidden; overflow-y: auto; }
         .memory-gallery-view { position: relative; display: block; }
         .memory-gallery-view[hidden], .memory-orbit-view[hidden] { display: none; }
-        .memory-gallery-stage { position: relative; width: min(100%, 54rem); min-height: min(68dvh, 44rem); margin: 0 auto; overflow: visible; }
-        .memory-gallery-stage::before { position: absolute; top: 3%; bottom: 3%; left: 50%; border-left: 1px dashed rgba(255, 174, 218, .35); content: ''; box-shadow: 0 0 1.8rem rgba(255, 101, 180, .22); pointer-events: none; }
-        .memory-gallery-stage::after { position: absolute; top: 3%; bottom: 3%; left: calc(50% - .35rem); width: .7rem; border-radius: 999px; content: ''; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); filter: blur(.65rem); pointer-events: none; }
-        .memory-gallery-journey { position: absolute; inset: 3% 2% 3%; }
+        .memory-gallery-stage { position: relative; width: min(100%, 70rem); min-height: var(--gallery-stage-height, min(68dvh, 44rem)); margin: 0 auto; overflow: visible; }
+        .memory-gallery-stage::before { position: absolute; z-index: 0; top: 3%; right: 7%; bottom: 3%; left: 7%; border-right: 1px dashed rgba(255, 174, 218, .35); border-left: 1px dashed rgba(255, 174, 218, .35); content: ''; box-shadow: 0 0 1.8rem rgba(255, 101, 180, .22); pointer-events: none; }
+        .memory-gallery-stage::after { position: absolute; z-index: 0; top: 3%; right: 6.7%; bottom: 3%; left: 6.7%; border-radius: 999px; content: ''; background: linear-gradient(90deg, rgba(255, 121, 190, .18), transparent 2%, transparent 98%, rgba(255, 121, 190, .18)); filter: blur(.65rem); pointer-events: none; }
+        .memory-gallery-journey { position: absolute; inset: 3% 2%; }
         .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: top .45s cubic-bezier(.2, .75, .25, 1), left .45s cubic-bezier(.2, .75, .25, 1), width .45s cubic-bezier(.2, .75, .25, 1), transform .45s cubic-bezier(.2, .75, .25, 1), filter .4s ease, opacity .4s ease; }
-        .memory-gallery-card::before { position: absolute; z-index: 3; top: 50%; left: calc(100% + .8rem); display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border: 1px solid rgba(255, 215, 239, .32); border-radius: 50%; color: #fff; content: attr(data-step); background: linear-gradient(135deg, #ff72b6, #9567dc); box-shadow: 0 0 .8rem rgba(255, 111, 191, .35); font-size: .66rem; transform: translateY(-50%); pointer-events: none; }
-        .memory-gallery-card:nth-child(even)::before { right: calc(100% + .8rem); left: auto; }
+        .memory-gallery-step { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 2.4rem; height: 2.2rem; filter: drop-shadow(0 0 .55rem rgba(255, 111, 191, .45)); transform: translateY(-50%); pointer-events: none; }
+        .memory-gallery-step::before,
+        .memory-gallery-step::after { position: absolute; top: .35rem; width: 1.25rem; height: 1.7rem; border-radius: 1rem 1rem 0 0; content: ''; background: linear-gradient(135deg, #ff72b6, #9567dc); }
+        .memory-gallery-step::before { left: .55rem; transform: rotate(45deg); transform-origin: 0 100%; }
+        .memory-gallery-step::after { left: .6rem; transform: rotate(-45deg); transform-origin: 100% 100%; }
+        .memory-gallery-step-number { position: absolute; z-index: 1; top: .72rem; left: 0; width: 100%; color: #fff7fc; font-size: .72rem; font-weight: 700; text-align: center; text-shadow: 0 1px 2px rgba(24, 13, 44, .35); }
+        .memory-gallery-card.is-left-column .memory-gallery-step { right: calc(100% + 7rem); }
+        .memory-gallery-card.is-right-column .memory-gallery-step { left: calc(100% + 7rem); }
+        .memory-gallery-card.is-mobile-column .memory-gallery-step { left: calc(100% + 4rem); }
         .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(calc(var(--journey-scale) + .08)); }
         .memory-gallery-card.is-active { top: 50%; left: 50%; z-index: 1000 !important; width: min(38vw, 28rem); transform: translate(-50%, -50%) rotate(0deg) scale(1); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
         .memory-gallery-card.is-active::before { display: none; }
@@ -315,13 +323,13 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         @keyframes memoryOrbitSpin { to { transform: rotate(360deg); } }
         @media (max-width: 700px) {
           .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
-          .memory-gallery-stage { min-height: min(64dvh, 34rem); }
-          .memory-gallery-journey { inset: 3% 0 3%; }
+          .memory-gallery-stage { min-height: var(--gallery-stage-height, min(64dvh, 34rem)); }
+          .memory-gallery-stage::before { right: 8%; left: auto; width: 0; border-right: 1px dashed rgba(255, 174, 218, .35); border-left: 0; }
+          .memory-gallery-stage::after { right: calc(8% - .35rem); left: auto; width: .7rem; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); }
+          .memory-gallery-journey { inset: 3% 0; }
           .memory-gallery-card { width: clamp(4rem, calc(19vw * var(--gallery-card-scale, 1)), 6.3rem); }
           .memory-gallery-card.is-active { width: min(82vw, 18rem); }
           .memory-gallery-card.is-active .memory-card-message { font-size: clamp(.9rem, 3.8vw, 1.08rem); }
-          .memory-gallery-card::before { right: calc(100% + .45rem); left: auto; width: 1.35rem; height: 1.35rem; }
-          .memory-gallery-card:nth-child(even)::before { right: auto; left: calc(100% + .45rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
           .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
@@ -418,6 +426,12 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       card.querySelector('img').loading = 'lazy';
       const galleryCard = card.cloneNode(true);
       galleryCard.className = 'memory-gallery-card';
+      const galleryStep = document.createElement('span');
+      galleryStep.className = 'memory-gallery-step';
+      galleryStep.dataset.step = String(index + 1);
+      galleryStep.setAttribute('aria-hidden', 'true');
+      galleryStep.innerHTML = `<span class="memory-gallery-step-number">${index + 1}</span>`;
+      galleryCard.appendChild(galleryStep);
       galleryHeart.appendChild(galleryCard);
       galleryCards.push(galleryCard);
       const galleryImage = galleryCard.querySelector('img');
@@ -464,18 +478,25 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const count = galleryCards.length;
       const isSmall = window.innerWidth < 700;
       const scale = Math.max(.62, Math.min(1, Math.sqrt(15 / count)));
+      const rowCount = isSmall ? count : Math.ceil(count / 2);
+      const rowHeight = isSmall ? 9.5 : 10.5;
+      const stageHeight = Math.max(isSmall ? 42 : 40, rowCount * rowHeight + 2.5);
       scene.style.setProperty('--gallery-card-scale', String(scale));
+      scene.style.setProperty('--gallery-stage-height', `${stageHeight}rem`);
       galleryCards.forEach((card, index) => {
-        const progress = count === 1 ? .5 : index / (count - 1);
-        const side = index % 2 === 0 ? -1 : 1;
-        const sway = Math.sin(progress * Math.PI * 2) * (isSmall ? 5 : 7);
-        const x = 50 + side * (isSmall ? 23 : 24) + sway;
-        const y = 7 + progress * 86;
+        const column = isSmall ? 0 : index % 2;
+        const row = isSmall ? index : Math.floor(index / 2);
+        const progress = rowCount === 1 ? .5 : row / (rowCount - 1);
+        const x = isSmall ? 61 : (column === 0 ? 22 : 78);
+        const y = 8 + progress * 84;
         card.dataset.step = String(index + 1);
         card.style.setProperty('--journey-x', `${x}%`);
         card.style.setProperty('--journey-y', `${y}%`);
-        card.style.setProperty('--journey-tilt', `${side * (2.5 + (index % 3))}deg`);
+        card.style.setProperty('--journey-tilt', `${isSmall ? 0 : (column === 0 ? -1.5 : 1.5)}deg`);
         card.style.setProperty('--journey-scale', String(.94 + ((index % 3) * .025)));
+        card.classList.toggle('is-mobile-column', isSmall);
+        card.classList.toggle('is-left-column', !isSmall && column === 0);
+        card.classList.toggle('is-right-column', !isSmall && column === 1);
         card.style.zIndex = String(100 + index);
       });
     }
