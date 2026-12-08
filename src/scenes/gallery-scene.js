@@ -117,12 +117,15 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-gallery-stage::before { position: absolute; top: 3%; bottom: 3%; left: 50%; border-left: 1px dashed rgba(255, 174, 218, .35); content: ''; box-shadow: 0 0 1.8rem rgba(255, 101, 180, .22); pointer-events: none; }
         .memory-gallery-stage::after { position: absolute; top: 3%; bottom: 3%; left: calc(50% - .35rem); width: .7rem; border-radius: 999px; content: ''; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); filter: blur(.65rem); pointer-events: none; }
         .memory-gallery-journey { position: absolute; inset: 3% 2% 3%; }
-        .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: top .45s cubic-bezier(.2, .75, .25, 1), left .45s cubic-bezier(.2, .75, .25, 1), transform .45s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
+        .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: top .45s cubic-bezier(.2, .75, .25, 1), left .45s cubic-bezier(.2, .75, .25, 1), width .45s cubic-bezier(.2, .75, .25, 1), transform .45s cubic-bezier(.2, .75, .25, 1), filter .4s ease, opacity .4s ease; }
         .memory-gallery-card::before { position: absolute; z-index: 3; top: 50%; left: calc(100% + .8rem); display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border: 1px solid rgba(255, 215, 239, .32); border-radius: 50%; color: #fff; content: attr(data-step); background: linear-gradient(135deg, #ff72b6, #9567dc); box-shadow: 0 0 .8rem rgba(255, 111, 191, .35); font-size: .66rem; transform: translateY(-50%); pointer-events: none; }
         .memory-gallery-card:nth-child(even)::before { right: calc(100% + .8rem); left: auto; }
         .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(calc(var(--journey-scale) + .08)); }
-        .memory-gallery-card.is-active { top: 50%; left: 50%; z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.28); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
+        .memory-gallery-card.is-active { top: 50%; left: 50%; z-index: 1000 !important; width: min(30vw, 22rem); transform: translate(-50%, -50%) rotate(0deg) scale(1); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
         .memory-gallery-card.is-active::before { display: none; }
+        .memory-gallery-view.is-focused .memory-gallery-card:not(.is-active) { opacity: .22; filter: blur(6px) brightness(.48); pointer-events: auto; }
+        .memory-gallery-card.is-active .memory-card-back { padding: clamp(1rem, 2.6vw, 1.8rem); }
+        .memory-gallery-card.is-active .memory-card-message { max-height: none; overflow: visible; font-size: clamp(.92rem, 2.2vw, 1.18rem); line-height: 1.65; }
         .memory-gallery-note { position: relative; z-index: 2; max-width: 24rem; margin: -1.5rem auto 0; color: rgba(255, 242, 252, .55); font-size: .8rem; text-align: center; }
         .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-stage, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-controls, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-hint { display: none; }
         .memory-orbit-scene.is-orbit-mode .memory-gallery-view, .memory-orbit-scene.is-orbit-mode .memory-gallery-controls { display: none; }
@@ -310,6 +313,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-gallery-stage { min-height: min(64dvh, 34rem); }
           .memory-gallery-journey { inset: 3% 0 3%; }
           .memory-gallery-card { width: clamp(4rem, calc(19vw * var(--gallery-card-scale, 1)), 6.3rem); }
+          .memory-gallery-card.is-active { width: min(76vw, 17rem); }
+          .memory-gallery-card.is-active .memory-card-message { font-size: clamp(.9rem, 3.8vw, 1.08rem); }
           .memory-gallery-card::before { right: calc(100% + .45rem); left: auto; width: 1.35rem; height: 1.35rem; }
           .memory-gallery-card:nth-child(even)::before { right: auto; left: calc(100% + .45rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
@@ -353,6 +358,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <p class="memory-orbit-hint">اسحبي يميناً أو يساراً للتدوير · اضغطي على البطاقة لقلبها</p>
     `;
 
+    const galleryView = scene.querySelector('.memory-gallery-view');
     const galleryHeart = scene.querySelector('.memory-gallery-journey');
     const galleryModeButton = scene.querySelector('.memory-gallery-mode-button');
     const instruction = scene.querySelector('.memory-orbit-instruction');
@@ -425,6 +431,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           activeGalleryIndex = index;
           galleryCard.classList.add('is-active', 'is-flipped');
         }
+        galleryView.classList.add('is-focused');
         galleryCard.setAttribute('aria-pressed', String(galleryCard.classList.contains('is-flipped')));
         galleryCard.focus({ preventScroll: true });
       };
@@ -604,6 +611,12 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     const showGalleryMode = () => {
       isOrbitMode = false;
       closeCard();
+      galleryView.classList.remove('is-focused');
+      if (activeGalleryIndex >= 0) {
+        galleryCards[activeGalleryIndex].classList.remove('is-active', 'is-flipped');
+        galleryCards[activeGalleryIndex].setAttribute('aria-pressed', 'false');
+        activeGalleryIndex = -1;
+      }
       cards.forEach((card) => { card.tabIndex = -1; });
       scene.classList.remove('is-orbit-mode');
       instruction.textContent = 'ابدئي من أول محطة، واضغطي على أي ذكرى لتكتشفي رسالتها';
