@@ -137,7 +137,12 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           transform: translate(-50%, -50%) rotateX(68deg);
           pointer-events: none;
         }
-        .memory-orbit-ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+        .memory-orbit-ring {
+          position: absolute;
+          inset: 0;
+          transform-style: preserve-3d;
+          -webkit-transform-style: preserve-3d;
+        }
         .memory-orbit-card {
           position: absolute;
           top: 50%;
@@ -152,6 +157,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           cursor: pointer;
           transform: translate(-50%, -50%);
           transform-style: preserve-3d;
+          -webkit-transform-style: preserve-3d;
+          touch-action: manipulation;
           transition: transform .72s cubic-bezier(.2, .75, .25, 1), opacity .55s ease, filter .55s ease;
           will-change: transform, opacity;
         }
@@ -159,29 +166,56 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-orbit-card[aria-hidden="true"] { pointer-events: none; }
         .memory-card-inner {
           position: relative;
+          display: block;
           width: 100%;
           height: 100%;
           border: 1px solid rgba(255, 230, 246, .32);
           border-radius: inherit;
           transform-style: preserve-3d;
+          -webkit-transform-style: preserve-3d;
+          transform-origin: center;
           transition: transform .72s cubic-bezier(.2, .75, .25, 1);
           box-shadow: 0 1.1rem 2.6rem rgba(0, 0, 0, .34), 0 0 .9rem rgba(255, 107, 180, .18);
         }
         .memory-orbit-card.is-flipped .memory-card-inner { transform: rotateY(180deg); }
         .memory-card-face {
           position: absolute;
-          inset: 0;
           display: flex;
+          inset: 0;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           overflow: hidden;
           border-radius: inherit;
+          transform-origin: center;
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
         }
         .memory-card-front { padding: .55rem; background: linear-gradient(145deg, #f9b1d3, #9d5a9d 70%, #55356f); }
-        .memory-card-front img { width: 100%; height: 100%; object-fit: cover; border-radius: .7rem; filter: saturate(.93) contrast(1.02); }
+        .memory-card-front img {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: .7rem;
+          filter: saturate(.93) contrast(1.02);
+        }
+        .memory-card-front.is-image-error {
+          background: linear-gradient(145deg, #f9b1d3, #9d5a9d 70%, #55356f);
+        }
+        .memory-card-front.is-image-error::before {
+          content: 'تعذر تحميل الصورة';
+          position: absolute;
+          z-index: 1;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          padding: 1rem;
+          color: #fff;
+          font-size: .9rem;
+          text-align: center;
+          text-shadow: 0 1px 3px rgba(24, 13, 44, .8);
+        }
         .memory-card-front::after {
           position: absolute;
           inset: .55rem;
@@ -310,7 +344,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       card.innerHTML = `
         <span class="memory-card-inner">
           <span class="memory-card-face memory-card-front">
-            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.message || `ذكرى ${index + 1}`)}" loading="lazy" draggable="false">
+            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.message || `ذكرى ${index + 1}`)}" loading="eager" decoding="async" draggable="false">
           </span>
           <span class="memory-card-face memory-card-back">
             <span class="memory-card-message"></span>
@@ -320,6 +354,9 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       `;
       card.querySelector('.memory-card-message').textContent = memory.message || '💗';
       if (memory.date) card.querySelector('.memory-card-date').textContent = memory.date;
+      const image = card.querySelector('img');
+      const frontFace = card.querySelector('.memory-card-front');
+      image.addEventListener('error', () => frontFace.classList.add('is-image-error'), { once: true });
       ring.appendChild(card);
       cards.push(card);
 
