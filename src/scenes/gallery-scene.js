@@ -290,6 +290,13 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           margin: -.45rem auto 0;
         }
         .memory-orbit-control-row { display: flex; align-items: center; justify-content: center; gap: .75rem; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-prev,
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-next,
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .memory-orbit-counter { display: none; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .memory-orbit-control-row { display: contents; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-close,
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-back-to-gallery { display: inline-flex; align-items: center; justify-content: center; width: min(13rem, calc(50% - .3rem)); min-width: 0; }
         .orbit-action {
           min-width: 3rem;
           min-height: 3rem;
