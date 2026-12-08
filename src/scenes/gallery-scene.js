@@ -114,14 +114,15 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-gallery-view { position: relative; display: block; }
         .memory-gallery-view[hidden], .memory-orbit-view[hidden] { display: none; }
         .memory-gallery-stage { position: relative; width: min(100%, 54rem); min-height: min(68dvh, 44rem); margin: 0 auto; overflow: visible; }
-        .memory-gallery-stage::before { position: absolute; top: 50%; left: 50%; width: min(75vw, 38rem); aspect-ratio: 1; border: 1px solid rgba(255, 174, 218, .14); border-radius: 50%; content: ''; transform: translate(-50%, -50%); box-shadow: 0 0 3rem rgba(255, 101, 180, .08), inset 0 0 3rem rgba(145, 91, 216, .08); pointer-events: none; }
-        .memory-gallery-journey { position: absolute; inset: 7% 2% 5%; }
-        .memory-gallery-journey::before { position: absolute; top: 49%; left: 50%; width: min(26vw, 12rem); aspect-ratio: 1; border-radius: 50%; content: ''; background: rgba(255, 104, 177, .07); filter: blur(1.5rem); transform: translate(-50%, -50%); pointer-events: none; }
-        .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
+        .memory-gallery-stage::before { position: absolute; top: 3%; bottom: 3%; left: 50%; border-left: 1px dashed rgba(255, 174, 218, .35); content: ''; box-shadow: 0 0 1.8rem rgba(255, 101, 180, .22); pointer-events: none; }
+        .memory-gallery-stage::after { position: absolute; top: 3%; bottom: 3%; left: calc(50% - .35rem); width: .7rem; border-radius: 999px; content: ''; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); filter: blur(.65rem); pointer-events: none; }
+        .memory-gallery-journey { position: absolute; inset: 3% 2% 3%; }
+        .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: top .45s cubic-bezier(.2, .75, .25, 1), left .45s cubic-bezier(.2, .75, .25, 1), transform .45s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
         .memory-gallery-card::before { position: absolute; z-index: 3; top: 50%; left: calc(100% + .8rem); display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border: 1px solid rgba(255, 215, 239, .32); border-radius: 50%; color: #fff; content: attr(data-step); background: linear-gradient(135deg, #ff72b6, #9567dc); box-shadow: 0 0 .8rem rgba(255, 111, 191, .35); font-size: .66rem; transform: translateY(-50%); pointer-events: none; }
         .memory-gallery-card:nth-child(even)::before { right: calc(100% + .8rem); left: auto; }
         .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(calc(var(--journey-scale) + .08)); }
-        .memory-gallery-card.is-active { z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.14); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
+        .memory-gallery-card.is-active { top: 50%; left: 50%; z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.28); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
+        .memory-gallery-card.is-active::before { display: none; }
         .memory-gallery-note { position: relative; z-index: 2; max-width: 24rem; margin: -1.5rem auto 0; color: rgba(255, 242, 252, .55); font-size: .8rem; text-align: center; }
         .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-stage, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-controls, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-hint { display: none; }
         .memory-orbit-scene.is-orbit-mode .memory-gallery-view, .memory-orbit-scene.is-orbit-mode .memory-gallery-controls { display: none; }
@@ -196,7 +197,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           transition: transform .72s cubic-bezier(.2, .75, .25, 1);
           box-shadow: 0 1.1rem 2.6rem rgba(0, 0, 0, .34), 0 0 .9rem rgba(255, 107, 180, .18);
         }
-        .memory-orbit-card.is-flipped .memory-card-inner { transform: rotateY(180deg); }
+        .memory-orbit-card.is-flipped .memory-card-inner, .memory-gallery-card.is-flipped .memory-card-inner { transform: rotateY(180deg); }
         .memory-card-face {
           position: absolute;
           display: flex;
