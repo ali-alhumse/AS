@@ -4,7 +4,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
-        <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
+        <p class="memory-orbit-instruction">اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد</p>
       </div>
       <div class="memory-orbit-loading" role="status" aria-live="polite">
         <span class="memory-orbit-spinner" aria-hidden="true"></span>
@@ -111,6 +111,19 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-orbit-instruction { margin: .45rem 0 0; color: rgba(255, 242, 252, .68); font-size: clamp(.78rem, 1.7vw, 1rem); }
 
+        .memory-gallery-view { position: relative; display: block; }
+        .memory-gallery-view[hidden], .memory-orbit-view[hidden] { display: none; }
+        .memory-gallery-stage { position: relative; width: min(100%, 54rem); min-height: min(68dvh, 44rem); margin: 0 auto; overflow: visible; }
+        .memory-gallery-stage::before { position: absolute; top: 50%; left: 50%; width: min(75vw, 38rem); aspect-ratio: 1; border: 1px solid rgba(255, 174, 218, .14); border-radius: 50%; content: ''; transform: translate(-50%, -50%); box-shadow: 0 0 3rem rgba(255, 101, 180, .08), inset 0 0 3rem rgba(145, 91, 216, .08); pointer-events: none; }
+        .memory-gallery-heart { position: absolute; inset: 7% 2% 5%; }
+        .memory-gallery-heart::before { position: absolute; top: 49%; left: 50%; width: min(26vw, 12rem); aspect-ratio: 1; border-radius: 50%; content: ''; background: rgba(255, 104, 177, .07); filter: blur(1.5rem); transform: translate(-50%, -50%); pointer-events: none; }
+        .memory-gallery-card { position: absolute; top: var(--heart-y); left: var(--heart-x); width: clamp(4.7rem, calc(8.4rem * var(--gallery-card-scale, 1)), 8.4rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(var(--heart-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
+        .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(calc(var(--heart-scale) + .08)); }
+        .memory-gallery-card.is-active { z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.14); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
+        .memory-gallery-note { position: relative; z-index: 2; max-width: 24rem; margin: -1.5rem auto 0; color: rgba(255, 242, 252, .55); font-size: .8rem; text-align: center; }
+        .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-stage, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-controls, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-hint { display: none; }
+        .memory-orbit-scene.is-orbit-mode .memory-gallery-view, .memory-orbit-scene.is-orbit-mode .memory-gallery-controls { display: none; }
+        .memory-orbit-view { position: relative; }
         .memory-orbit-stage {
           position: relative;
           width: min(100%, 70rem);
@@ -124,6 +137,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-orbit-stage.is-dragging { cursor: grabbing; }
         .memory-orbit-stage.is-detail { cursor: default; }
+        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-close { display: inline-flex; align-items: center; justify-content: center; }
         .memory-orbit-stage::before {
           position: absolute;
           top: 50%;
@@ -160,7 +174,6 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           -webkit-transform-style: preserve-3d;
           touch-action: manipulation;
           transition: transform .72s cubic-bezier(.2, .75, .25, 1), opacity .55s ease, filter .55s ease;
-          will-change: transform, opacity;
         }
         .memory-orbit-card:focus-visible { outline: 2px solid var(--orbit-pink-bright); outline-offset: .45rem; }
         .memory-orbit-card[aria-hidden="true"] { pointer-events: none; }
@@ -277,7 +290,9 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .orbit-action-primary { border-color: transparent; background: linear-gradient(135deg, #ff72b6, #9567dc); }
         .orbit-finish { width: 100%; justify-content: center; }
         .orbit-close { display: none; }
-        .memory-orbit-stage.is-detail ~ .memory-orbit-controls .orbit-close { display: inline-flex; align-items: center; justify-content: center; }
+        .memory-gallery-controls { position: relative; z-index: 4; display: grid; justify-items: center; gap: .55rem; width: min(100%, 38rem); margin: -.1rem auto 0; }
+        .memory-gallery-controls .orbit-finish { width: 100%; }
+        .memory-gallery-mode-button { width: min(100%, 22rem); }
         .memory-orbit-counter { min-width: 5rem; color: rgba(255, 242, 252, .72); text-align: center; font-size: .82rem; }
         .memory-orbit-hint { margin: .65rem 0 0; color: rgba(255, 242, 252, .45); font-size: .75rem; text-align: center; }
         .memory-orbit-loading, .memory-orbit-error { display: grid; place-content: center; justify-items: center; gap: .9rem; min-height: 50dvh; color: rgba(255, 242, 252, .75); text-align: center; }
@@ -289,11 +304,14 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         @keyframes memoryOrbitSpin { to { transform: rotate(360deg); } }
         @media (max-width: 700px) {
           .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
+          .memory-gallery-stage { min-height: min(64dvh, 34rem); }
+          .memory-gallery-heart { inset: 8% 0 3%; }
+          .memory-gallery-card { width: clamp(4.4rem, calc(24vw * var(--gallery-card-scale, 1)), 7.4rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
           .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
           .memory-orbit-card.is-selected { transform: translate(-50%, -50%) translateZ(8rem) scale(1.22) !important; }
-          .memory-orbit-hint { display: none; }
+          .memory-orbit-hint, .memory-gallery-note { display: none; }
           .orbit-action { min-height: 2.8rem; padding-inline: .85rem; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -304,7 +322,15 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
-        <p class="memory-orbit-instruction">اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها</p>
+        <p class="memory-orbit-instruction">اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد</p>
+      </div>
+      <div class="memory-gallery-view" role="region" aria-label="معرض الصور على شكل قلب">
+        <div class="memory-gallery-stage"><div class="memory-gallery-heart"></div></div>
+        <p class="memory-gallery-note">اضغطي على أي صورة لتقلب وتكشف رسالتها</p>
+      </div>
+      <div class="memory-gallery-controls">
+        <button class="orbit-action orbit-action-primary memory-gallery-mode-button" type="button">استكشاف المعرض ثلاثي الأبعاد</button>
+        <button class="orbit-action orbit-action-primary orbit-finish" type="button">إنهاء العرض</button>
       </div>
       <div class="memory-orbit-stage" role="region" aria-label="مدار الذكريات ثلاثي الأبعاد">
         <div class="memory-orbit-ring"></div>
@@ -316,28 +342,39 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           <button class="orbit-action orbit-next" type="button" aria-label="تدوير الذكريات إلى اليمين">›</button>
           <button class="orbit-action orbit-close" type="button" aria-label="إغلاق الرسالة والعودة إلى المدار">العودة للمدار</button>
         </div>
+        <button class="orbit-action orbit-action-primary orbit-back-to-gallery" type="button">العودة للمعرض</button>
         <button class="orbit-action orbit-action-primary orbit-finish" type="button">إنهاء العرض</button>
       </div>
       <p class="memory-orbit-hint">اسحبي يميناً أو يساراً للتدوير · اضغطي على البطاقة لقلبها</p>
     `;
 
+    const galleryHeart = scene.querySelector('.memory-gallery-heart');
+    const galleryModeButton = scene.querySelector('.memory-gallery-mode-button');
+    const instruction = scene.querySelector('.memory-orbit-instruction');
+    const backToGalleryButton = scene.querySelector('.orbit-back-to-gallery');
+    const galleryFinishButton = scene.querySelector('.memory-gallery-controls .orbit-finish');
     const stage = scene.querySelector('.memory-orbit-stage');
     const ring = scene.querySelector('.memory-orbit-ring');
     const counter = scene.querySelector('.memory-orbit-counter');
     const previousButton = scene.querySelector('.orbit-prev');
     const nextButton = scene.querySelector('.orbit-next');
     const closeButton = scene.querySelector('.orbit-close');
-    const finishButton = scene.querySelector('.orbit-finish');
+    const finishButton = scene.querySelector('.memory-orbit-controls .orbit-finish');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cards = [];
+    const galleryCards = [];
     const cardCleanups = [];
-    const orbitStep = 360 / memories.length;
+    let orbitStep = 360 / memories.length;
     let rotation = 0;
     let selectedIndex = -1;
     let radius = 260;
     let dragState = null;
     let resizeFrame = null;
     let revealTimer = null;
+    let orbitFrame = null;
+    let geometryDirty = true;
+    let activeGalleryIndex = -1;
+    let isOrbitMode = false;
 
     memories.forEach((memory, index) => {
       const card = document.createElement('button');
@@ -363,6 +400,31 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       image.addEventListener('error', () => frontFace.classList.add('is-image-error'), { once: true });
       ring.appendChild(card);
       cards.push(card);
+      card.querySelector('img').loading = 'lazy';
+      const galleryCard = card.cloneNode(true);
+      galleryCard.className = 'memory-gallery-card';
+      galleryHeart.appendChild(galleryCard);
+      galleryCards.push(galleryCard);
+      const galleryImage = galleryCard.querySelector('img');
+      const galleryFront = galleryCard.querySelector('.memory-card-front');
+      galleryImage.addEventListener('error', () => galleryFront.classList.add('is-image-error'), { once: true });
+
+      const handleGalleryClick = () => {
+        if (activeGalleryIndex >= 0 && activeGalleryIndex !== index) {
+          galleryCards[activeGalleryIndex].classList.remove('is-active', 'is-flipped');
+          galleryCards[activeGalleryIndex].setAttribute('aria-pressed', 'false');
+        }
+        if (activeGalleryIndex === index) {
+          galleryCard.classList.toggle('is-flipped');
+        } else {
+          activeGalleryIndex = index;
+          galleryCard.classList.add('is-active', 'is-flipped');
+        }
+        galleryCard.setAttribute('aria-pressed', String(galleryCard.classList.contains('is-flipped')));
+        galleryCard.focus({ preventScroll: true });
+      };
+      galleryCard.setAttribute('aria-pressed', 'false');
+      galleryCard.addEventListener('click', handleGalleryClick);
 
       const handleCardClick = () => {
         if (dragState?.moved) return;
@@ -376,18 +438,44 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       card.addEventListener('pointerdown', stopCardPointerDown);
       card.addEventListener('click', handleCardClick);
       cardCleanups.push(() => {
+        galleryCard.removeEventListener('click', handleGalleryClick);
         card.removeEventListener('pointerdown', stopCardPointerDown);
         card.removeEventListener('click', handleCardClick);
       });
     });
 
-    function getRadius() {
-      const width = stage.clientWidth;
-      return Math.max(145, Math.min(420, width * (width < 700 ? .52 : .34)));
+    function positionGalleryHeart() {
+      const count = galleryCards.length;
+      const scale = Math.max(.72, Math.min(.94, Math.sqrt(15 / count) * .94));
+      scene.style.setProperty('--gallery-card-scale', String(scale));
+      galleryCards.forEach((card, index) => {
+        const t = (index / count) * Math.PI * 2;
+        const x = 16 * Math.sin(t) ** 3;
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        card.style.setProperty('--heart-x', `${50 + x * 2.35}%`);
+        card.style.setProperty('--heart-y', `${51 - y * 2.3}%`);
+        card.style.setProperty('--heart-tilt', `${Math.sin(t * 2.3) * 7}deg`);
+        card.style.setProperty('--heart-scale', String(.9 + ((index % 3) * .035)));
+        card.style.zIndex = String(Math.round(100 - Math.abs(y)));
+      });
+    }
+
+    function updateOrbitGeometry() {
+      const count = memories.length;
+      const width = stage.clientWidth || window.innerWidth;
+      const isSmall = width < 700;
+      const densityScale = Math.max(.58, Math.min(1, Math.sqrt(15 / count)));
+      const cardWidth = Math.max(isSmall ? 76 : 104, Math.min(width * (isSmall ? .24 : .16), isSmall ? 128 : 184) * densityScale);
+      const spacingRadius = (cardWidth * (count > 15 ? 1.08 : 1.18)) / (2 * Math.sin(Math.PI / count));
+      const baseRadius = width * (isSmall ? .52 : .34);
+      radius = Math.max(145, Math.min(isSmall ? 370 : 540, Math.max(baseRadius, spacingRadius)));
+      orbitStep = 360 / count;
+      stage.style.setProperty('--orbit-card-width', `${cardWidth}px`);
+      geometryDirty = false;
     }
 
     function renderOrbit() {
-      radius = getRadius();
+      if (geometryDirty) updateOrbitGeometry();
       cards.forEach((card, index) => {
         if (index === selectedIndex) return;
         const angle = index * orbitStep + rotation;
@@ -401,6 +489,11 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         card.style.zIndex = String(Math.round(depth * 100));
       });
       counter.textContent = selectedIndex < 0 ? `${memories.length} ذكريات` : `${selectedIndex + 1} / ${memories.length}`;
+    }
+
+    function scheduleOrbitRender() {
+      if (orbitFrame) return;
+      orbitFrame = requestAnimationFrame(() => { orbitFrame = null; if (isOrbitMode) renderOrbit(); });
     }
 
     function selectCard(index) {
@@ -467,7 +560,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       if (Math.abs(event.clientX - dragState.startX) > 6) dragState.moved = true;
       rotation += delta * .42;
       dragState.lastX = event.clientX;
-      renderOrbit();
+      scheduleOrbitRender();
     };
     const handlePointerEnd = (event) => {
       if (!dragState || dragState.pointerId !== event.pointerId) return;
@@ -477,14 +570,40 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     };
     const handleResize = () => {
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => { resizeFrame = null; renderOrbit(); });
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = null;
+        positionGalleryHeart();
+        geometryDirty = true;
+        if (isOrbitMode) renderOrbit();
+      });
     };
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && selectedIndex >= 0) closeCard();
-      else if (event.key === 'ArrowLeft') rotateBy(1);
-      else if (event.key === 'ArrowRight') rotateBy(-1);
+      else if (event.key === 'Escape' && isOrbitMode) showGalleryMode();
+      else if (event.key === 'ArrowLeft' && isOrbitMode) rotateBy(1);
+      else if (event.key === 'ArrowRight' && isOrbitMode) rotateBy(-1);
+    };
+    const showOrbitMode = () => {
+      isOrbitMode = true;
+      cards.forEach((card) => { card.tabIndex = 0; });
+      scene.classList.add('is-orbit-mode');
+      geometryDirty = true;
+      renderOrbit();
+      instruction.textContent = 'اسحبي الحلقة أو اختاري صورة لاكتشاف رسالتها';
+      stage.focus({ preventScroll: true });
+    };
+    const showGalleryMode = () => {
+      isOrbitMode = false;
+      closeCard();
+      cards.forEach((card) => { card.tabIndex = -1; });
+      scene.classList.remove('is-orbit-mode');
+      instruction.textContent = 'اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد';
+      galleryCards[activeGalleryIndex >= 0 ? activeGalleryIndex : 0]?.focus({ preventScroll: true });
     };
 
+    galleryModeButton.addEventListener('click', showOrbitMode);
+    backToGalleryButton.addEventListener('click', showGalleryMode);
+    galleryFinishButton.addEventListener('click', endProject);
     stage.addEventListener('pointerdown', handlePointerDown);
     stage.addEventListener('pointermove', handlePointerMove);
     stage.addEventListener('pointerup', handlePointerEnd);
@@ -495,12 +614,15 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     finishButton.addEventListener('click', endProject);
     window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('keydown', handleKeyDown);
-    cards.forEach((card) => { card.tabIndex = 0; });
+    cards.forEach((card) => { card.tabIndex = -1; });
+    galleryCards.forEach((card) => { card.tabIndex = 0; });
+    positionGalleryHeart();
     renderOrbit();
 
     return () => {
       clearTimeout(revealTimer);
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      if (orbitFrame) cancelAnimationFrame(orbitFrame);
       stage.removeEventListener('pointerdown', handlePointerDown);
       stage.removeEventListener('pointermove', handlePointerMove);
       stage.removeEventListener('pointerup', handlePointerEnd);
