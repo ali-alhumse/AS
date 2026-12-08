@@ -117,7 +117,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-gallery-stage::before { position: absolute; top: 50%; left: 50%; width: min(75vw, 38rem); aspect-ratio: 1; border: 1px solid rgba(255, 174, 218, .14); border-radius: 50%; content: ''; transform: translate(-50%, -50%); box-shadow: 0 0 3rem rgba(255, 101, 180, .08), inset 0 0 3rem rgba(145, 91, 216, .08); pointer-events: none; }
         .memory-gallery-heart { position: absolute; inset: 7% 2% 5%; }
         .memory-gallery-heart::before { position: absolute; top: 49%; left: 50%; width: min(26vw, 12rem); aspect-ratio: 1; border-radius: 50%; content: ''; background: rgba(255, 104, 177, .07); filter: blur(1.5rem); transform: translate(-50%, -50%); pointer-events: none; }
-        .memory-gallery-card { position: absolute; top: var(--heart-y); left: var(--heart-x); width: clamp(4.7rem, calc(8.4rem * var(--gallery-card-scale, 1)), 8.4rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(var(--heart-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
+        .memory-gallery-card { position: absolute; top: calc(var(--cluster-y) + var(--local-y)); left: calc(var(--cluster-x) + var(--local-x)); width: clamp(4rem, calc(5.8rem * var(--gallery-card-scale, 1)), 5.8rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(var(--heart-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
         .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(calc(var(--heart-scale) + .08)); }
         .memory-gallery-card.is-active { z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.14); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
         .memory-gallery-note { position: relative; z-index: 2; max-width: 24rem; margin: -1.5rem auto 0; color: rgba(255, 242, 252, .55); font-size: .8rem; text-align: center; }
@@ -306,7 +306,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
           .memory-gallery-stage { min-height: min(64dvh, 34rem); }
           .memory-gallery-heart { inset: 8% 0 3%; }
-          .memory-gallery-card { width: clamp(4.4rem, calc(24vw * var(--gallery-card-scale, 1)), 7.4rem); }
+          .memory-gallery-card { width: clamp(4rem, calc(18vw * var(--gallery-card-scale, 1)), 5.8rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
           .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
@@ -446,18 +446,43 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
     function positionGalleryHeart() {
       const count = galleryCards.length;
-      const scale = Math.max(.72, Math.min(.94, Math.sqrt(15 / count) * .94));
+      const clusterCount = Math.max(1, Math.ceil(count / 5));
+      const baseSize = Math.floor(count / clusterCount);
+      const remainder = count % clusterCount;
+      const centers = {
+        1: [[50, 52]],
+        2: [[29, 39], [71, 39]],
+        3: [[25, 31], [75, 31], [50, 70]],
+        4: [[24, 29], [76, 29], [35, 69], [65, 69]],
+      }[clusterCount] || Array.from({ length: clusterCount }, (_, index) => [50, 24 + (index * 52 / Math.max(1, clusterCount - 1))]);
+      const layouts = {
+        3: [[-1, -.45], [1, -.45], [0, .7]],
+        4: [[-1, -.45], [1, -.45], [0, .62], [0, 1.72]],
+        5: [[-1, -.45], [1, -.45], [-1, .7], [1, .7], [0, 1.85]],
+      };
+      const isSmall = window.innerWidth < 700;
+      const gapX = isSmall ? 2.25 : 3.05;
+      const gapY = isSmall ? 4.3 : 5.55;
+      const scale = Math.max(.72, Math.min(.98, Math.sqrt(15 / count) * .98));
       scene.style.setProperty('--gallery-card-scale', String(scale));
-      galleryCards.forEach((card, index) => {
-        const t = (index / count) * Math.PI * 2;
-        const x = 16 * Math.sin(t) ** 3;
-        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-        card.style.setProperty('--heart-x', `${50 + x * 2.35}%`);
-        card.style.setProperty('--heart-y', `${51 - y * 2.3}%`);
-        card.style.setProperty('--heart-tilt', `${Math.sin(t * 2.3) * 7}deg`);
-        card.style.setProperty('--heart-scale', String(.9 + ((index % 3) * .035)));
-        card.style.zIndex = String(Math.round(100 - Math.abs(y)));
-      });
+      let index = 0;
+      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex += 1) {
+        const size = baseSize + (clusterIndex < remainder ? 1 : 0);
+        const layout = layouts[size] || layouts[5];
+        const [centerX, centerY] = centers[clusterIndex] || centers[centers.length - 1] || [50, 50];
+        for (let localIndex = 0; localIndex < size; localIndex += 1) {
+          const card = galleryCards[index];
+          const [localX, localY] = layout[localIndex] || [0, 0];
+          card.style.setProperty('--cluster-x', `${centerX}%`);
+          card.style.setProperty('--cluster-y', `${centerY}%`);
+          card.style.setProperty('--local-x', `${localX * gapX}rem`);
+          card.style.setProperty('--local-y', `${localY * gapY}rem`);
+          card.style.setProperty('--heart-tilt', `${(localIndex % 2 ? 2 : -2)}deg`);
+          card.style.setProperty('--heart-scale', String(.96 + ((localIndex % 2) * .025)));
+          card.style.zIndex = String(100 + index);
+          index += 1;
+        }
+      }
     }
 
     function updateOrbitGeometry() {
