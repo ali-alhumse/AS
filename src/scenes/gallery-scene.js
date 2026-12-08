@@ -70,6 +70,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           grid-template-rows: auto minmax(0, 1fr) auto;
           width: 100%;
           box-sizing: border-box;
+          height: 100dvh;
           min-height: 100dvh;
           overflow: hidden;
           padding: clamp(1.15rem, 3vw, 2.5rem) clamp(1rem, 5vw, 4rem) calc(1rem + env(safe-area-inset-bottom, 0px));
