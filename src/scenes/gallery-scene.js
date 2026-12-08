@@ -261,9 +261,14 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           z-index: 1000 !important;
           opacity: 1 !important;
           filter: none !important;
-          transform: translate(-50%, -50%) translateZ(14rem) scale(1.32) !important;
+          width: var(--selected-card-width, min(34vw, 24rem));
+          height: var(--selected-card-height, auto);
+          aspect-ratio: .76;
+          transform: translate(-50%, -50%) translateZ(14rem) scale(1) !important;
           transition-duration: .65s;
         }
+        .memory-orbit-card.is-selected .memory-card-message { max-height: none; overflow: visible; white-space: normal; }
+        .memory-orbit-card.is-selected .memory-card-back { padding: clamp(1rem, 2.6vw, 1.8rem); }
         .memory-orbit-card.is-selected .memory-card-inner { box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, .42), 0 0 2.5rem rgba(255, 111, 191, .52); }
         .memory-orbit-card.is-selected .memory-card-front img { filter: saturate(1.06) contrast(1.04); }
 
@@ -320,7 +325,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
           .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
-          .memory-orbit-card.is-selected { transform: translate(-50%, -50%) translateZ(8rem) scale(1.22) !important; }
+          .memory-orbit-card.is-selected { width: var(--selected-card-width, min(76vw, 18rem)); transform: translate(-50%, -50%) translateZ(8rem) scale(1) !important; }
           .memory-orbit-hint, .memory-gallery-note { display: none; }
           .orbit-action { min-height: 2.8rem; padding-inline: .85rem; }
         }
@@ -524,6 +529,32 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       orbitFrame = requestAnimationFrame(() => { orbitFrame = null; if (isOrbitMode) renderOrbit(); });
     }
 
+    function fitSelectedOrbitCard(card) {
+      if (!card) return;
+      const isSmallViewport = window.matchMedia('(max-width: 700px)').matches;
+      const baseWidth = isSmallViewport
+        ? Math.min(stage.clientWidth * .76, 288)
+        : Math.min(stage.clientWidth * .34, 384);
+      const maxWidth = Math.max(baseWidth, stage.clientWidth - 20);
+      let width = baseWidth;
+      let height = width / .76;
+      const back = card.querySelector('.memory-card-back');
+
+      card.style.setProperty('--selected-card-width', `${width}px`);
+      card.style.setProperty('--selected-card-height', `${height}px`);
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const requiredHeight = back.scrollHeight + 12;
+        if (back.scrollHeight <= back.clientHeight + 1) break;
+        height = requiredHeight;
+        card.style.setProperty('--selected-card-height', `${height}px`);
+        if (back.scrollHeight <= back.clientHeight + 1) break;
+        width = Math.min(maxWidth, Math.max(width, back.scrollWidth + 8));
+        height = Math.max(height, width / .76);
+        card.style.setProperty('--selected-card-width', `${width}px`);
+        card.style.setProperty('--selected-card-height', `${height}px`);
+      }
+    }
+
     function selectCard(index) {
       clearTimeout(revealTimer);
       selectedIndex = index;
@@ -546,7 +577,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       );
       selectedCard.focus({ preventScroll: true });
       revealTimer = setTimeout(() => {
-        if (selectedIndex === index) selectedCard.classList.add('is-flipped');
+        if (selectedIndex === index) {
+          selectedCard.classList.add('is-flipped');
+          fitSelectedOrbitCard(selectedCard);
+        }
       }, reducedMotion ? 0 : 620);
     }
 
@@ -556,6 +590,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       if (previousCard) {
         previousCard.classList.remove('is-flipped', 'is-selected');
         previousCard.style.removeProperty('transform');
+        previousCard.style.removeProperty('--selected-card-width');
+        previousCard.style.removeProperty('--selected-card-height');
         previousCard.setAttribute('aria-hidden', 'false');
         previousCard.tabIndex = 0;
       }
@@ -602,7 +638,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         resizeFrame = null;
         positionMemoryJourney();
         geometryDirty = true;
-        if (isOrbitMode) renderOrbit();
+        if (isOrbitMode) {
+          renderOrbit();
+          if (selectedIndex >= 0) fitSelectedOrbitCard(cards[selectedIndex]);
+        }
       });
     };
     const handleKeyDown = (event) => {
