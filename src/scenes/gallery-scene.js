@@ -336,7 +336,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-gallery-stage::before { right: 8%; left: auto; width: 0; border-right: 1px dashed rgba(255, 174, 218, .35); border-left: 0; }
           .memory-gallery-stage::after { right: calc(8% - .35rem); left: auto; width: .7rem; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); }
           .memory-gallery-journey { inset: 3% 0; }
-          .memory-gallery-card { width: clamp(4rem, calc(19vw * var(--gallery-card-scale, 1)), 6.3rem); }
+          .memory-gallery-card { width: clamp(4.8rem, calc(22vw * var(--gallery-card-scale, 1)), 7rem); }
+          .memory-gallery-card.is-active { top: var(--gallery-focus-y, 50%); }
           .memory-gallery-card.is-active { width: min(82vw, 18rem); }
           .memory-gallery-card.is-active .memory-card-message { font-size: clamp(.9rem, 3.8vw, 1.08rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
@@ -447,6 +448,16 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const galleryFront = galleryCard.querySelector('.memory-card-front');
       galleryImage.addEventListener('error', () => galleryFront.classList.add('is-image-error'), { once: true });
 
+      const positionGalleryFocus = () => {
+        if (window.innerWidth >= 700) return;
+        const journeyRect = galleryHeart.getBoundingClientRect();
+        const sceneRect = scene.getBoundingClientRect();
+        const visibleCenter = sceneRect.top + scene.clientHeight / 2;
+        const relativeCenter = ((visibleCenter - journeyRect.top) / journeyRect.height) * 100;
+        const focusY = Math.max(12, Math.min(88, relativeCenter));
+        scene.style.setProperty('--gallery-focus-y', `${focusY}%`);
+      };
+
       const handleGalleryClick = () => {
         if (activeGalleryIndex >= 0 && activeGalleryIndex !== index) {
           galleryCards[activeGalleryIndex].classList.remove('is-active', 'is-flipped');
@@ -455,6 +466,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         if (activeGalleryIndex === index) {
           galleryCard.classList.toggle('is-flipped');
         } else {
+          positionGalleryFocus();
           activeGalleryIndex = index;
           galleryCard.classList.add('is-active', 'is-flipped');
         }
