@@ -4,7 +4,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
-        <p class="memory-orbit-instruction">اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد</p>
+        <p class="memory-orbit-instruction">ابدئي من أول محطة، واضغطي على أي ذكرى لتكتشفي رسالتها</p>
       </div>
       <div class="memory-orbit-loading" role="status" aria-live="polite">
         <span class="memory-orbit-spinner" aria-hidden="true"></span>
@@ -115,10 +115,12 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         .memory-gallery-view[hidden], .memory-orbit-view[hidden] { display: none; }
         .memory-gallery-stage { position: relative; width: min(100%, 54rem); min-height: min(68dvh, 44rem); margin: 0 auto; overflow: visible; }
         .memory-gallery-stage::before { position: absolute; top: 50%; left: 50%; width: min(75vw, 38rem); aspect-ratio: 1; border: 1px solid rgba(255, 174, 218, .14); border-radius: 50%; content: ''; transform: translate(-50%, -50%); box-shadow: 0 0 3rem rgba(255, 101, 180, .08), inset 0 0 3rem rgba(145, 91, 216, .08); pointer-events: none; }
-        .memory-gallery-heart { position: absolute; inset: 7% 2% 5%; }
-        .memory-gallery-heart::before { position: absolute; top: 49%; left: 50%; width: min(26vw, 12rem); aspect-ratio: 1; border-radius: 50%; content: ''; background: rgba(255, 104, 177, .07); filter: blur(1.5rem); transform: translate(-50%, -50%); pointer-events: none; }
-        .memory-gallery-card { position: absolute; top: calc(var(--cluster-y) + var(--local-y)); left: calc(var(--cluster-x) + var(--local-x)); width: clamp(4rem, calc(5.8rem * var(--gallery-card-scale, 1)), 5.8rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(var(--heart-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
-        .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--heart-tilt)) scale(calc(var(--heart-scale) + .08)); }
+        .memory-gallery-journey { position: absolute; inset: 7% 2% 5%; }
+        .memory-gallery-journey::before { position: absolute; top: 49%; left: 50%; width: min(26vw, 12rem); aspect-ratio: 1; border-radius: 50%; content: ''; background: rgba(255, 104, 177, .07); filter: blur(1.5rem); transform: translate(-50%, -50%); pointer-events: none; }
+        .memory-gallery-card { position: absolute; top: var(--journey-y); left: var(--journey-x); width: clamp(4rem, calc(6.3rem * var(--gallery-card-scale, 1)), 6.3rem); aspect-ratio: .76; padding: 0; border: 0; border-radius: 1rem; color: inherit; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(var(--journey-scale)); transition: transform .4s cubic-bezier(.2, .75, .25, 1), filter .4s ease; }
+        .memory-gallery-card::before { position: absolute; z-index: 3; top: 50%; left: calc(100% + .8rem); display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border: 1px solid rgba(255, 215, 239, .32); border-radius: 50%; color: #fff; content: attr(data-step); background: linear-gradient(135deg, #ff72b6, #9567dc); box-shadow: 0 0 .8rem rgba(255, 111, 191, .35); font-size: .66rem; transform: translateY(-50%); pointer-events: none; }
+        .memory-gallery-card:nth-child(even)::before { right: calc(100% + .8rem); left: auto; }
+        .memory-gallery-card:hover, .memory-gallery-card:focus-visible { transform: translate(-50%, -50%) rotate(var(--journey-tilt)) scale(calc(var(--journey-scale) + .08)); }
         .memory-gallery-card.is-active { z-index: 1000 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.14); filter: drop-shadow(0 1rem 1.8rem rgba(255, 77, 167, .3)); }
         .memory-gallery-note { position: relative; z-index: 2; max-width: 24rem; margin: -1.5rem auto 0; color: rgba(255, 242, 252, .55); font-size: .8rem; text-align: center; }
         .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-stage, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-controls, .memory-orbit-scene:not(.is-orbit-mode) .memory-orbit-hint { display: none; }
@@ -305,8 +307,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         @media (max-width: 700px) {
           .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
           .memory-gallery-stage { min-height: min(64dvh, 34rem); }
-          .memory-gallery-heart { inset: 8% 0 3%; }
-          .memory-gallery-card { width: clamp(4rem, calc(18vw * var(--gallery-card-scale, 1)), 5.8rem); }
+          .memory-gallery-journey { inset: 3% 0 3%; }
+          .memory-gallery-card { width: clamp(4rem, calc(19vw * var(--gallery-card-scale, 1)), 6.3rem); }
+          .memory-gallery-card::before { right: calc(100% + .45rem); left: auto; width: 1.35rem; height: 1.35rem; }
+          .memory-gallery-card:nth-child(even)::before { right: auto; left: calc(100% + .45rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
           .memory-orbit-card { width: clamp(5.8rem, 24vw, 8rem); }
@@ -322,11 +326,11 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <div class="memory-orbit-header">
         <p class="memory-orbit-eyebrow">ذكرياتنا الصغيرة</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
-        <p class="memory-orbit-instruction">اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد</p>
+        <p class="memory-orbit-instruction">ابدئي من أول محطة، واضغطي على أي ذكرى لتكتشفي رسالتها</p>
       </div>
-      <div class="memory-gallery-view" role="region" aria-label="معرض الصور على شكل قلب">
-        <div class="memory-gallery-stage"><div class="memory-gallery-heart"></div></div>
-        <p class="memory-gallery-note">اضغطي على أي صورة لتقلب وتكشف رسالتها</p>
+      <div class="memory-gallery-view" role="region" aria-label="مسار رحلة الذكريات">
+        <div class="memory-gallery-stage"><div class="memory-gallery-journey"></div></div>
+        <p class="memory-gallery-note">اتبعي المحطات واضغطي على أي ذكرى لتكتشفي رسالتها</p>
       </div>
       <div class="memory-gallery-controls">
         <button class="orbit-action orbit-action-primary memory-gallery-mode-button" type="button">استكشاف المعرض ثلاثي الأبعاد</button>
@@ -348,7 +352,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       <p class="memory-orbit-hint">اسحبي يميناً أو يساراً للتدوير · اضغطي على البطاقة لقلبها</p>
     `;
 
-    const galleryHeart = scene.querySelector('.memory-gallery-heart');
+    const galleryHeart = scene.querySelector('.memory-gallery-journey');
     const galleryModeButton = scene.querySelector('.memory-gallery-mode-button');
     const instruction = scene.querySelector('.memory-orbit-instruction');
     const backToGalleryButton = scene.querySelector('.orbit-back-to-gallery');
@@ -444,45 +448,24 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       });
     });
 
-    function positionGalleryHeart() {
+    function positionMemoryJourney() {
       const count = galleryCards.length;
-      const clusterCount = Math.max(1, Math.ceil(count / 5));
-      const baseSize = Math.floor(count / clusterCount);
-      const remainder = count % clusterCount;
-      const centers = {
-        1: [[50, 52]],
-        2: [[29, 39], [71, 39]],
-        3: [[25, 31], [75, 31], [50, 70]],
-        4: [[24, 29], [76, 29], [35, 69], [65, 69]],
-      }[clusterCount] || Array.from({ length: clusterCount }, (_, index) => [50, 24 + (index * 52 / Math.max(1, clusterCount - 1))]);
-      const layouts = {
-        3: [[-1, -.45], [1, -.45], [0, .7]],
-        4: [[-1, -.45], [1, -.45], [0, .62], [0, 1.72]],
-        5: [[-1, -.45], [1, -.45], [-1, .7], [1, .7], [0, 1.85]],
-      };
       const isSmall = window.innerWidth < 700;
-      const gapX = isSmall ? 2.25 : 3.05;
-      const gapY = isSmall ? 4.3 : 5.55;
-      const scale = Math.max(.72, Math.min(.98, Math.sqrt(15 / count) * .98));
+      const scale = Math.max(.62, Math.min(1, Math.sqrt(15 / count)));
       scene.style.setProperty('--gallery-card-scale', String(scale));
-      let index = 0;
-      for (let clusterIndex = 0; clusterIndex < clusterCount; clusterIndex += 1) {
-        const size = baseSize + (clusterIndex < remainder ? 1 : 0);
-        const layout = layouts[size] || layouts[5];
-        const [centerX, centerY] = centers[clusterIndex] || centers[centers.length - 1] || [50, 50];
-        for (let localIndex = 0; localIndex < size; localIndex += 1) {
-          const card = galleryCards[index];
-          const [localX, localY] = layout[localIndex] || [0, 0];
-          card.style.setProperty('--cluster-x', `${centerX}%`);
-          card.style.setProperty('--cluster-y', `${centerY}%`);
-          card.style.setProperty('--local-x', `${localX * gapX}rem`);
-          card.style.setProperty('--local-y', `${localY * gapY}rem`);
-          card.style.setProperty('--heart-tilt', `${(localIndex % 2 ? 2 : -2)}deg`);
-          card.style.setProperty('--heart-scale', String(.96 + ((localIndex % 2) * .025)));
-          card.style.zIndex = String(100 + index);
-          index += 1;
-        }
-      }
+      galleryCards.forEach((card, index) => {
+        const progress = count === 1 ? .5 : index / (count - 1);
+        const side = index % 2 === 0 ? -1 : 1;
+        const sway = Math.sin(progress * Math.PI * 2) * (isSmall ? 5 : 7);
+        const x = 50 + side * (isSmall ? 23 : 24) + sway;
+        const y = 7 + progress * 86;
+        card.dataset.step = String(index + 1);
+        card.style.setProperty('--journey-x', `${x}%`);
+        card.style.setProperty('--journey-y', `${y}%`);
+        card.style.setProperty('--journey-tilt', `${side * (2.5 + (index % 3))}deg`);
+        card.style.setProperty('--journey-scale', String(.94 + ((index % 3) * .025)));
+        card.style.zIndex = String(100 + index);
+      });
     }
 
     function updateOrbitGeometry() {
@@ -597,7 +580,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = null;
-        positionGalleryHeart();
+        positionMemoryJourney();
         geometryDirty = true;
         if (isOrbitMode) renderOrbit();
       });
@@ -622,7 +605,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       closeCard();
       cards.forEach((card) => { card.tabIndex = -1; });
       scene.classList.remove('is-orbit-mode');
-      instruction.textContent = 'اضغطي على صورة لتكتشفي رسالتها، أو انتقلي إلى العرض ثلاثي الأبعاد';
+      instruction.textContent = 'ابدئي من أول محطة، واضغطي على أي ذكرى لتكتشفي رسالتها';
       galleryCards[activeGalleryIndex >= 0 ? activeGalleryIndex : 0]?.focus({ preventScroll: true });
     };
 
@@ -641,7 +624,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     document.addEventListener('keydown', handleKeyDown);
     cards.forEach((card) => { card.tabIndex = -1; });
     galleryCards.forEach((card) => { card.tabIndex = 0; });
-    positionGalleryHeart();
+    positionMemoryJourney();
     renderOrbit();
 
     return () => {
