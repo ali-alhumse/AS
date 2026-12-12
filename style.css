@@ -692,6 +692,7 @@ button:focus-visible {
   }
 
   .cake-age {
+    top: 71% !important;
     font-size: clamp(3rem, 16vw, 5rem);
   }
 
