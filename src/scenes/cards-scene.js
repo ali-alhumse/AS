@@ -25,6 +25,14 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
         <span class="backdrop-star star-one">✦</span>
         <span class="backdrop-star star-two">✧</span>
         <span class="backdrop-star star-three">✦</span>
+        <span class="backdrop-heart heart-one">♥</span>
+        <span class="backdrop-heart heart-two">♥</span>
+        <span class="backdrop-heart heart-three">♥</span>
+        <span class="backdrop-heart heart-four">♥</span>
+        <span class="backdrop-heart heart-five">♥</span>
+        <span class="backdrop-heart heart-six">♥</span>
+        <span class="backdrop-heart heart-seven">♥</span>
+        <span class="backdrop-heart heart-eight">♥</span>
       </div>
 
       <div class="gift-intro" data-view="gift">
@@ -55,7 +63,6 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
         <h2>كل ظرف يحمل رسالة من قلبي</h2>
         <p class="envelope-hint">افتحي كل رسالة على حدة، ثم عودي لاختيار الرسالة الأخرى</p>
         <div class="envelope-list" role="list"></div>
-        <p class="envelope-footer">رسالتان صغيرتان، ومشاعر كثيرة 💗</p>
         <button class="envelope-next" type="button">المشهد التالي</button>
       </div>
 
@@ -141,6 +148,29 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .star-one { top: 19%; left: 17%; }
     .star-two { top: 27%; right: 15%; animation-delay: 1s; }
     .star-three { bottom: 23%; left: 21%; animation-delay: 1.8s; }
+    .backdrop-heart {
+      position: absolute;
+      bottom: -1.5rem;
+      left: var(--heart-left);
+      color: rgba(255, 151, 202, .78);
+      font-size: var(--heart-size);
+      line-height: 1;
+      opacity: 0;
+      text-shadow: 0 0 .8rem rgba(255, 105, 180, .5);
+      animation: giftHeartRise var(--heart-duration) linear var(--heart-delay) infinite;
+    }
+    .heart-one { --heart-left: 8%; --heart-size: 1rem; --heart-duration: 17s; --heart-delay: -8s; --heart-drift: 1.2rem; }
+    .heart-two { --heart-left: 19%; --heart-size: .7rem; --heart-duration: 20s; --heart-delay: -14s; --heart-drift: -.8rem; }
+    .heart-three { --heart-left: 31%; --heart-size: .9rem; --heart-duration: 16s; --heart-delay: -4s; --heart-drift: 1.5rem; }
+    .heart-four { --heart-left: 43%; --heart-size: .65rem; --heart-duration: 21s; --heart-delay: -17s; --heart-drift: -1rem; }
+    .heart-five { --heart-left: 56%; --heart-size: 1.05rem; --heart-duration: 18s; --heart-delay: -10s; --heart-drift: .8rem; }
+    .heart-six { --heart-left: 68%; --heart-size: .75rem; --heart-duration: 22s; --heart-delay: -6s; --heart-drift: -1.4rem; }
+    .heart-seven { --heart-left: 81%; --heart-size: .95rem; --heart-duration: 19s; --heart-delay: -13s; --heart-drift: 1rem; }
+    .heart-eight { --heart-left: 93%; --heart-size: .65rem; --heart-duration: 16s; --heart-delay: -2s; --heart-drift: -.7rem; }
+    .gift-scene:not([data-view="envelopes"]):not([data-view="message"]) .backdrop-heart {
+      visibility: hidden;
+      animation-play-state: paused;
+    }
 
     .gift-intro,
     .envelope-view,
@@ -165,8 +195,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     }
     .gift-intro h1 span { color: #ffd2e7; font-size: .78em; }
     .gift-hint,
-    .envelope-hint,
-    .envelope-footer {
+    .envelope-hint {
       color: rgba(255, 255, 255, .7);
       font-size: clamp(.82rem, 3.5vw, 1rem);
     }
@@ -271,9 +300,6 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .envelope-seal { position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.1rem; aspect-ratio: 1; border-radius: 50%; color: #fff5fb; background: #a92872; box-shadow: 0 .2rem .4rem rgba(0,0,0,.24); font-size: 1rem; }
     .envelope-2 .envelope-seal { background: #6332a5; }
     .envelope-card-line { position: absolute; left: 10%; right: 10%; bottom: 1.2rem; height: 1px; background: rgba(255,255,255,.35); }
-    .envelope-caption { position: absolute; inset: 10rem 0 auto; display: grid; gap: .25rem; font-size: .78rem; color: rgba(255,255,255,.75); }
-    .envelope-caption strong { color: #ffe0ef; font-size: .95rem; }
-    .envelope-2 .envelope-caption strong { color: #e7d8ff; }
     .envelope-next { min-height: 44px; margin: .2rem auto 0; padding: .7rem 1.4rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); box-shadow: 0 .5rem 1.2rem rgba(255,105,180,.25); cursor: pointer; font: inherit; transition: transform .25s ease, box-shadow .25s ease; }
     .envelope-next:hover { transform: translateY(-.2rem); box-shadow: 0 .7rem 1.5rem rgba(255,105,180,.35); }
 
@@ -300,6 +326,12 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     @keyframes paperEnter { from { opacity: 0; transform: translateY(1rem) rotate(-3deg) scale(.96); } to { opacity: 1; transform: translateY(0) rotate(-.6deg) scale(1); } }
     @keyframes giftPulse { from { transform: scale(.9); opacity: .35; } to { transform: scale(1.1); opacity: .65; } }
     @keyframes giftTwinkle { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes giftHeartRise {
+      0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-8deg) scale(.75); }
+      14% { opacity: .48; }
+      82% { opacity: .36; }
+      100% { opacity: 0; transform: translate3d(var(--heart-drift), -108dvh, 0) rotate(22deg) scale(1.08); }
+    }
 
     @media (max-width: 480px) {
       .gift-scene { padding-inline: .75rem; }
@@ -307,12 +339,13 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       .envelope-list { gap: .65rem; }
       .envelope-card { width: 44vw; min-height: 11rem; }
       .envelope-body { height: 7.5rem; }
-      .envelope-caption { top: 9rem; }
       .message-paper { max-height: 65dvh; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .gift-lid, .gift-bow, .gift-glow, .envelope-flap, .envelope-card, .envelopes-enter, .message-enter .message-paper, .backdrop-star { animation: none !important; transition: none !important; }
+      .gift-lid, .gift-bow, .gift-glow, .envelope-flap, .envelope-card, .envelopes-enter, .message-enter .message-paper, .backdrop-star, .backdrop-heart { animation: none !important; transition: none !important; }
+      .gift-scene[data-view="envelopes"] .backdrop-heart,
+      .gift-scene[data-view="message"] .backdrop-heart { opacity: .32; }
     }
   `;
   document.head.appendChild(style);
@@ -363,10 +396,6 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
         <span class="envelope-flap"></span>
         <span class="envelope-seal">♥</span>
         <span class="envelope-card-line"></span>
-      </span>
-      <span class="envelope-caption">
-        <strong>${index === 0 ? "رسالة الأمان" : "رسالة من قلبي"}</strong>
-        <span>اضغطي لفتحها</span>
       </span>
     `;
     return button;
