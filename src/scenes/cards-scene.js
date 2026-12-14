@@ -286,20 +286,24 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .envelope-card:hover { transform: translateY(-.55rem) rotate(-1deg); }
     .envelope-2:hover { transform: translateY(-.55rem) rotate(1deg); }
     .envelope-shadow { position: absolute; left: 8%; right: 8%; bottom: 1.7rem; height: 1.1rem; border-radius: 50%; background: rgba(0,0,0,.4); filter: blur(.65rem); transition: transform .55s ease, opacity .55s ease; }
-    .envelope-body { position: absolute; left: 0; right: 0; top: 1rem; height: 8.5rem; overflow: visible; border-radius: .55rem; background: linear-gradient(145deg, #ffb9db, #d65aa6 62%, #a43d82); box-shadow: inset 0 0 1rem rgba(255,255,255,.18), .35rem .5rem 0 rgba(102,28,91,.45), 0 .7rem 1.2rem rgba(13,2,24,.3); transform: rotateX(4deg) rotateY(-2deg); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.75,.2,1), box-shadow .6s ease; }
-    .envelope-2 .envelope-body { background: linear-gradient(145deg, #d8b6ff, #8050c8); }
-    .envelope-body::before { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 58%; clip-path: polygon(0 0, 50% 75%, 100% 0, 100% 100%, 0 100%); background: rgba(92,20,78,.25); pointer-events: none; }
-    .envelope-body::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 .35rem .7rem rgba(255,255,255,.12); pointer-events: none; }
-    .envelope-flap { position: absolute; z-index: 4; left: 0; right: 0; top: -.3rem; height: 5rem; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(145deg, rgba(255,255,255,.32), rgba(137,34,103,.38)); transform-origin: top; backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.75,.2,1), filter .6s ease; }
+    .envelope-body { position: absolute; left: 0; right: 0; top: 1rem; height: 8.5rem; overflow: visible; border: 1px solid rgba(255,248,235,.82); border-radius: .35rem; background: linear-gradient(145deg, #fffef9 0%, #faf5ec 58%, #eaded5 100%); box-shadow: inset 0 .12rem .25rem rgba(255,255,255,.95), inset 0 -.15rem .35rem rgba(135,94,96,.12), .3rem .45rem 0 rgba(67,31,73,.34), 0 .9rem 1.4rem rgba(13,2,24,.38); transform: perspective(650px) rotateX(3deg) rotateY(-2deg) rotateZ(-2deg); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.75,.2,1), box-shadow .6s ease; }
+    .envelope-2 .envelope-body { background: linear-gradient(145deg, #fffefa 0%, #fbf3eb 56%, #eadbd5 100%); transform: perspective(650px) rotateX(3deg) rotateY(2deg) rotateZ(2deg); }
+    .envelope-body::before { content: ""; position: absolute; z-index: 0; inset: 0; border-radius: inherit; background: linear-gradient(145deg, rgba(255,255,255,.52), transparent 42%, rgba(174,132,125,.08)); pointer-events: none; }
+    .envelope-body::after { content: ""; position: absolute; z-index: 0; inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,.64); box-shadow: inset 0 .3rem .65rem rgba(255,255,255,.42), inset 0 -.35rem .55rem rgba(133,91,94,.09); pointer-events: none; }
+    .envelope-fold { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(130,95,91,.2)); }
+    .fold-left { z-index: 1; clip-path: polygon(0 0, 50% 52%, 0 100%); background: linear-gradient(115deg, rgba(255,255,255,.96), rgba(229,216,207,.72)); }
+    .fold-right { z-index: 1; clip-path: polygon(100% 0, 50% 52%, 100% 100%); background: linear-gradient(245deg, rgba(255,255,255,.88), rgba(219,201,194,.62)); }
+    .fold-bottom { z-index: 2; clip-path: polygon(0 100%, 50% 48%, 100% 100%); background: linear-gradient(180deg, #f5eee5, #e8d9d1); }
+    .envelope-flap { position: absolute; z-index: 4; left: 0; right: 0; top: -.3rem; height: 5rem; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(145deg, #fffef9 0%, #f6eee5 65%, #e8dad2 100%); filter: drop-shadow(0 1px 1px rgba(127,91,88,.2)); transform-origin: top; backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.75,.2,1), filter .6s ease; }
     .envelope-card:hover .envelope-flap { transform: rotateX(18deg); }
-    .envelope-card:hover .envelope-body { transform: rotateX(6deg) rotateY(-3deg) translateY(-.2rem); }
+    .envelope-card:hover .envelope-body { transform: perspective(650px) rotateX(6deg) rotateY(-3deg) rotateZ(0deg) translateY(-.2rem); }
     .envelope-card.envelope-opening { cursor: wait; transform: translateY(-.35rem) scale(1.03); }
-    .envelope-card.envelope-opening .envelope-body { transform: rotateX(8deg) rotateY(0deg) translateY(-.25rem); box-shadow: inset 0 0 1rem rgba(255,255,255,.22), .2rem .3rem 0 rgba(102,28,91,.35), 0 1rem 1.5rem rgba(13,2,24,.38); }
+    .envelope-card.envelope-opening .envelope-body { transform: perspective(650px) rotateX(8deg) rotateY(0deg) rotateZ(0deg) translateY(-.25rem); box-shadow: inset 0 0 1rem rgba(255,255,255,.82), .2rem .3rem 0 rgba(67,31,73,.3), 0 1rem 1.5rem rgba(13,2,24,.42); }
     .envelope-card.envelope-opening .envelope-flap { transform: rotateX(-155deg); filter: brightness(1.12); }
     .envelope-card.envelope-opening .envelope-shadow { transform: scale(.88); opacity: .7; }
-    .envelope-seal { position: absolute; top: 3.8rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.1rem; aspect-ratio: 1; border-radius: 50%; color: #fff5fb; background: #a92872; box-shadow: 0 .2rem .4rem rgba(0,0,0,.24); font-size: 1rem; }
-    .envelope-2 .envelope-seal { background: #6332a5; }
-    .envelope-card-line { position: absolute; left: 10%; right: 10%; bottom: 1.2rem; height: 1px; background: rgba(255,255,255,.35); }
+    .envelope-seal { position: absolute; z-index: 5; top: 3.05rem; left: 50%; display: grid; place-items: center; width: 3rem; aspect-ratio: 1; transform: translateX(-50%) translateZ(1.5rem) rotate(-5deg); color: transparent; background: linear-gradient(145deg, #fff4bd 8%, #f6d66f 28%, #c98520 52%, #fff0a0 70%, #b96f13 92%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 rgba(255,247,195,.95)) drop-shadow(1px 3px 0 rgba(151,90,15,.85)) drop-shadow(0 6px 7px rgba(58,26,57,.35)); font-size: 3rem; line-height: 1; }
+    .envelope-2 .envelope-seal { transform: translateX(-50%) translateZ(1.5rem) rotate(5deg); }
+    .envelope-card-line { position: absolute; z-index: 3; inset: 0; background: linear-gradient(151deg, transparent calc(50% - .04rem), rgba(155,126,116,.48) 50%, transparent calc(50% + .04rem)), linear-gradient(209deg, transparent calc(50% - .04rem), rgba(255,255,255,.9) 50%, transparent calc(50% + .04rem)); opacity: .55; pointer-events: none; }
     .envelope-next { min-height: 44px; margin: .2rem auto 0; padding: .7rem 1.4rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #fff; background: linear-gradient(135deg, #ff5fa2, #9b5de5); box-shadow: 0 .5rem 1.2rem rgba(255,105,180,.25); cursor: pointer; font: inherit; transition: transform .25s ease, box-shadow .25s ease; }
     .envelope-next:hover { transform: translateY(-.2rem); box-shadow: 0 .7rem 1.5rem rgba(255,105,180,.35); }
 
@@ -393,6 +397,9 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     button.innerHTML = `
       <span class="envelope-shadow" aria-hidden="true"></span>
       <span class="envelope-body" aria-hidden="true">
+        <span class="envelope-fold fold-left"></span>
+        <span class="envelope-fold fold-right"></span>
+        <span class="envelope-fold fold-bottom"></span>
         <span class="envelope-flap"></span>
         <span class="envelope-seal">♥</span>
         <span class="envelope-card-line"></span>
