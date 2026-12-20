@@ -423,8 +423,11 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     const positionGalleryFocus = () => {
       if (window.innerWidth >= 700) return;
       const journeyRect = galleryHeart.getBoundingClientRect();
-      const viewport = window.visualViewport;
-      const visibleCenter = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
+      // The scene is the mobile scroll container. Use its visible box rather
+      // than mixing visualViewport offsets with getBoundingClientRect(),
+      // which can double-count the browser toolbar offset on some phones.
+      const sceneRect = scene.getBoundingClientRect();
+      const visibleCenter = sceneRect.top + sceneRect.height / 2;
       const relativeCenter = ((visibleCenter - journeyRect.top) / journeyRect.height) * 100;
       const focusY = Math.max(0, Math.min(100, relativeCenter));
       scene.style.setProperty('--gallery-focus-y', `${focusY}%`);
