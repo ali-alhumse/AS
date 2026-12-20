@@ -331,16 +331,17 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         @keyframes memoryOrbitSceneIn { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
         @keyframes memoryOrbitSpin { to { transform: rotate(360deg); } }
         @media (max-width: 700px) {
-          .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; }
+          .memory-orbit-scene { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 1rem; padding-inline: 1rem; }
+          .memory-gallery-view { width: calc(100% + 2rem); margin-inline: -1rem; }
           .memory-gallery-stage { min-height: var(--gallery-stage-height, min(64dvh, 34rem)); }
           .memory-gallery-stage::before { right: 8%; left: auto; width: 0; border-right: 1px dashed rgba(255, 174, 218, .35); border-left: 0; }
           .memory-gallery-stage::after { right: calc(8% - .35rem); left: auto; width: .7rem; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); }
           .memory-gallery-journey { inset: 3% 0; }
-          .memory-gallery-card { width: min(84vw, 17rem); }
+          .memory-gallery-card { width: min(72vw, 17rem); }
           .memory-gallery-card .memory-card-front img { object-fit: contain; }
-          .memory-gallery-card.is-mobile-column .memory-gallery-step { top: .35rem; right: .35rem; left: auto; transform: none; }
+          .memory-gallery-card.is-mobile-column .memory-gallery-step { top: 50%; right: auto; left: calc(100% + .35rem); transform: translateY(-50%); }
           .memory-gallery-card.is-active { top: var(--gallery-focus-y, 50%); }
-          .memory-gallery-card.is-active { width: min(84vw, 17rem); }
+          .memory-gallery-card.is-active { width: min(72vw, 17rem); }
           .memory-gallery-card.is-active .memory-card-message { font-size: clamp(.9rem, 3.8vw, 1.08rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
@@ -453,10 +454,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const positionGalleryFocus = () => {
         if (window.innerWidth >= 700) return;
         const journeyRect = galleryHeart.getBoundingClientRect();
-        const sceneRect = scene.getBoundingClientRect();
-        const visibleCenter = sceneRect.top + scene.clientHeight / 2;
+        const viewport = window.visualViewport;
+        const visibleCenter = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
         const relativeCenter = ((visibleCenter - journeyRect.top) / journeyRect.height) * 100;
-        const focusY = Math.max(12, Math.min(88, relativeCenter));
+        const focusY = Math.max(0, Math.min(100, relativeCenter));
         scene.style.setProperty('--gallery-focus-y', `${focusY}%`);
       };
 
