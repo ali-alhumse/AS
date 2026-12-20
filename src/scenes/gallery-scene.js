@@ -42,6 +42,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         ...item,
         caption: typeof item.caption === 'string' ? item.caption : '',
         message: typeof item.message === 'string' ? item.message : (item.caption || ''),
+        imageDescription: typeof item.imageDescription === 'string' ? item.imageDescription : '',
       }));
     const scene = app.querySelector('.memory-orbit-scene');
 
@@ -266,6 +267,12 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-card-back::before { content: '✦'; margin-bottom: .45rem; color: #b45c9a; font-size: 1.2rem; }
         .memory-card-message { max-height: 75%; overflow: auto; font-size: clamp(.8rem, 1.8vw, 1.08rem); line-height: 1.7; overflow-wrap: anywhere; }
+        .memory-card-description-label, .memory-card-image-description { display: none; }
+        .memory-gallery-card.is-active .memory-card-description-label, .memory-orbit-card.is-selected .memory-card-description-label,
+        .memory-gallery-card.is-active .memory-card-image-description, .memory-orbit-card.is-selected .memory-card-image-description { display: block; }
+        .memory-card-description-label { margin-top: .55rem; color: #8e4b7f; font-size: .7rem; font-weight: 700; }
+        .memory-card-image-description { width: 100%; max-height: 28%; overflow: auto; font-size: clamp(.68rem, 1.65vw, .9rem); line-height: 1.5; overflow-wrap: anywhere; }
+        .memory-gallery-card.is-active .memory-card-image-description, .memory-orbit-card.is-selected .memory-card-image-description { max-height: none; overflow: visible; }
         .memory-card-date { margin-top: .7rem; color: #8e4b7f; font-size: .72rem; }
         .memory-orbit-card.is-selected {
           z-index: 1000 !important;
@@ -405,12 +412,31 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     let selectedIndex = -1;
     let radius = 260;
     let dragState = null;
+    let galleryFocusFrame = null;
     let resizeFrame = null;
     let revealTimer = null;
     let orbitFrame = null;
     let geometryDirty = true;
     let activeGalleryIndex = -1;
     let isOrbitMode = false;
+
+    const positionGalleryFocus = () => {
+      if (window.innerWidth >= 700) return;
+      const journeyRect = galleryHeart.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const visibleCenter = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
+      const relativeCenter = ((visibleCenter - journeyRect.top) / journeyRect.height) * 100;
+      const focusY = Math.max(0, Math.min(100, relativeCenter));
+      scene.style.setProperty('--gallery-focus-y', `${focusY}%`);
+    };
+
+    const scheduleGalleryFocus = () => {
+      if (galleryFocusFrame || activeGalleryIndex < 0) return;
+      galleryFocusFrame = requestAnimationFrame(() => {
+        galleryFocusFrame = null;
+        if (activeGalleryIndex >= 0) positionGalleryFocus();
+      });
+    };
 
     memories.forEach((memory, index) => {
       const card = document.createElement('button');
@@ -421,15 +447,18 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       card.innerHTML = `
         <span class="memory-card-inner">
           <span class="memory-card-face memory-card-front">
-            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.message || `ذكرى ${index + 1}`)}" loading="eager" decoding="async" draggable="false">
+            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.imageDescription || memory.message || `ذكرى ${index + 1}`)}" loading="eager" decoding="async" draggable="false">
           </span>
           <span class="memory-card-face memory-card-back">
             <span class="memory-card-message"></span>
+            <span class="memory-card-description-label">وصف الصورة</span>
+            <span class="memory-card-image-description"></span>
             ${memory.date ? `<span class="memory-card-date"></span>` : ''}
           </span>
         </span>
       `;
       card.querySelector('.memory-card-message').textContent = memory.message || '💗';
+      card.querySelector('.memory-card-image-description').textContent = memory.imageDescription;
       if (memory.date) card.querySelector('.memory-card-date').textContent = memory.date;
       const image = card.querySelector('img');
       const frontFace = card.querySelector('.memory-card-front');
@@ -451,16 +480,6 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const galleryFront = galleryCard.querySelector('.memory-card-front');
       galleryImage.addEventListener('error', () => galleryFront.classList.add('is-image-error'), { once: true });
 
-      const positionGalleryFocus = () => {
-        if (window.innerWidth >= 700) return;
-        const journeyRect = galleryHeart.getBoundingClientRect();
-        const viewport = window.visualViewport;
-        const visibleCenter = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
-        const relativeCenter = ((visibleCenter - journeyRect.top) / journeyRect.height) * 100;
-        const focusY = Math.max(0, Math.min(100, relativeCenter));
-        scene.style.setProperty('--gallery-focus-y', `${focusY}%`);
-      };
-
       const handleGalleryClick = () => {
         if (activeGalleryIndex >= 0 && activeGalleryIndex !== index) {
           galleryCards[activeGalleryIndex].classList.remove('is-active', 'is-flipped');
@@ -469,13 +488,13 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         if (activeGalleryIndex === index) {
           galleryCard.classList.toggle('is-flipped');
         } else {
-          positionGalleryFocus();
           activeGalleryIndex = index;
           galleryCard.classList.add('is-active', 'is-flipped');
         }
         galleryView.classList.add('is-focused');
         galleryCard.setAttribute('aria-pressed', String(galleryCard.classList.contains('is-flipped')));
-        galleryCard.focus({ preventScroll: true });
+        positionGalleryFocus();
+        scheduleGalleryFocus();
       };
       galleryCard.setAttribute('aria-pressed', 'false');
       galleryCard.addEventListener('click', handleGalleryClick);
@@ -682,6 +701,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = null;
         positionMemoryJourney();
+        if (activeGalleryIndex >= 0) scheduleGalleryFocus();
         geometryDirty = true;
         if (isOrbitMode) {
           renderOrbit();
@@ -689,6 +709,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
       });
     };
+    const handleGalleryViewportChange = () => scheduleGalleryFocus();
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && selectedIndex >= 0) closeCard();
       else if (event.key === 'Escape' && isOrbitMode) showGalleryMode();
@@ -716,6 +737,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
     galleryModeButton.addEventListener('click', showOrbitMode);
     scene.addEventListener('click', handleGalleryBackgroundClick);
+    scene.addEventListener('scroll', handleGalleryViewportChange, { passive: true });
     backToGalleryButton.addEventListener('click', showGalleryMode);
     galleryFinishButton.addEventListener('click', endProject);
     stage.addEventListener('pointerdown', handlePointerDown);
@@ -727,6 +749,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     closeButton.addEventListener('click', closeCard);
     finishButton.addEventListener('click', endProject);
     window.addEventListener('resize', handleResize, { passive: true });
+    window.visualViewport?.addEventListener('resize', handleGalleryViewportChange, { passive: true });
+    window.visualViewport?.addEventListener('scroll', handleGalleryViewportChange, { passive: true });
     document.addEventListener('keydown', handleKeyDown);
     cards.forEach((card) => { card.tabIndex = -1; });
     galleryCards.forEach((card) => { card.tabIndex = 0; });
@@ -735,6 +759,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
 
     return () => {
       clearTimeout(revealTimer);
+      if (galleryFocusFrame) cancelAnimationFrame(galleryFocusFrame);
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       if (orbitFrame) cancelAnimationFrame(orbitFrame);
       stage.removeEventListener('pointerdown', handlePointerDown);
@@ -742,7 +767,10 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       stage.removeEventListener('pointerup', handlePointerEnd);
       stage.removeEventListener('pointercancel', handlePointerEnd);
       scene.removeEventListener('click', handleGalleryBackgroundClick);
+      scene.removeEventListener('scroll', handleGalleryViewportChange);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleGalleryViewportChange);
+      window.visualViewport?.removeEventListener('scroll', handleGalleryViewportChange);
       document.removeEventListener('keydown', handleKeyDown);
       cardCleanups.forEach((cleanup) => cleanup());
     };
