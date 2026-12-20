@@ -42,7 +42,6 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         ...item,
         caption: typeof item.caption === 'string' ? item.caption : '',
         message: typeof item.message === 'string' ? item.message : (item.caption || ''),
-        imageDescription: typeof item.imageDescription === 'string' ? item.imageDescription : '',
       }));
     const scene = app.querySelector('.memory-orbit-scene');
 
@@ -267,12 +266,6 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-card-back::before { content: '✦'; margin-bottom: .45rem; color: #b45c9a; font-size: 1.2rem; }
         .memory-card-message { max-height: 75%; overflow: auto; font-size: clamp(.8rem, 1.8vw, 1.08rem); line-height: 1.7; overflow-wrap: anywhere; }
-        .memory-card-description-label, .memory-card-image-description { display: none; }
-        .memory-gallery-card.is-active .memory-card-description-label, .memory-orbit-card.is-selected .memory-card-description-label,
-        .memory-gallery-card.is-active .memory-card-image-description, .memory-orbit-card.is-selected .memory-card-image-description { display: block; }
-        .memory-card-description-label { margin-top: .55rem; color: #8e4b7f; font-size: .7rem; font-weight: 700; }
-        .memory-card-image-description { width: 100%; max-height: 28%; overflow: auto; font-size: clamp(.68rem, 1.65vw, .9rem); line-height: 1.5; overflow-wrap: anywhere; }
-        .memory-gallery-card.is-active .memory-card-image-description, .memory-orbit-card.is-selected .memory-card-image-description { max-height: none; overflow: visible; }
         .memory-card-date { margin-top: .7rem; color: #8e4b7f; font-size: .72rem; }
         .memory-orbit-card.is-selected {
           z-index: 1000 !important;
@@ -450,18 +443,15 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       card.innerHTML = `
         <span class="memory-card-inner">
           <span class="memory-card-face memory-card-front">
-            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.imageDescription || memory.message || `ذكرى ${index + 1}`)}" loading="eager" decoding="async" draggable="false">
+            <img src="${escapeAttribute(memory.image)}" alt="${escapeAttribute(memory.message || `ذكرى ${index + 1}`)}" loading="eager" decoding="async" draggable="false">
           </span>
           <span class="memory-card-face memory-card-back">
             <span class="memory-card-message"></span>
-            <span class="memory-card-description-label">وصف الصورة</span>
-            <span class="memory-card-image-description"></span>
             ${memory.date ? `<span class="memory-card-date"></span>` : ''}
           </span>
         </span>
       `;
       card.querySelector('.memory-card-message').textContent = memory.message || '💗';
-      card.querySelector('.memory-card-image-description').textContent = memory.imageDescription;
       if (memory.date) card.querySelector('.memory-card-date').textContent = memory.date;
       const image = card.querySelector('img');
       const frontFace = card.querySelector('.memory-card-front');
