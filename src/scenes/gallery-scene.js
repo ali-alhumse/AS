@@ -336,9 +336,11 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           .memory-gallery-stage::before { right: 8%; left: auto; width: 0; border-right: 1px dashed rgba(255, 174, 218, .35); border-left: 0; }
           .memory-gallery-stage::after { right: calc(8% - .35rem); left: auto; width: .7rem; background: linear-gradient(180deg, rgba(255, 121, 190, .18), rgba(150, 105, 223, .06)); }
           .memory-gallery-journey { inset: 3% 0; }
-          .memory-gallery-card { width: clamp(4.8rem, calc(22vw * var(--gallery-card-scale, 1)), 7rem); }
+          .memory-gallery-card { width: min(84vw, 17rem); }
+          .memory-gallery-card .memory-card-front img { object-fit: contain; }
+          .memory-gallery-card.is-mobile-column .memory-gallery-step { top: .35rem; right: .35rem; left: auto; transform: none; }
           .memory-gallery-card.is-active { top: var(--gallery-focus-y, 50%); }
-          .memory-gallery-card.is-active { width: min(82vw, 18rem); }
+          .memory-gallery-card.is-active { width: min(84vw, 17rem); }
           .memory-gallery-card.is-active .memory-card-message { font-size: clamp(.9rem, 3.8vw, 1.08rem); }
           .memory-orbit-stage { min-height: min(64dvh, 34rem); }
           .memory-orbit-stage::before { width: min(88vw, 27rem); }
@@ -500,7 +502,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
       const isSmall = window.innerWidth < 700;
       const scale = Math.max(.62, Math.min(1, Math.sqrt(15 / count)));
       const rowCount = isSmall ? count : Math.ceil(count / 2);
-      const rowHeight = isSmall ? 9.5 : 10.5;
+      const rowHeight = isSmall ? 24.5 : 10.5;
       const stageHeight = Math.max(isSmall ? 42 : 40, rowCount * rowHeight + 2.5);
       scene.style.setProperty('--gallery-card-scale', String(scale));
       scene.style.setProperty('--gallery-stage-height', `${stageHeight}rem`);
@@ -508,8 +510,8 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         const column = isSmall ? 0 : index % 2;
         const row = isSmall ? index : Math.floor(index / 2);
         const progress = rowCount === 1 ? .5 : row / (rowCount - 1);
-        const x = isSmall ? 61 : (column === 0 ? 22 : 78);
-        const y = 8 + progress * 84;
+        const x = isSmall ? 50 : (column === 0 ? 22 : 78);
+        const y = isSmall ? ((row + .5) / rowCount) * 100 : 8 + progress * 84;
         card.dataset.step = String(index + 1);
         card.style.setProperty('--journey-x', `${x}%`);
         card.style.setProperty('--journey-y', `${y}%`);
