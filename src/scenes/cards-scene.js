@@ -74,6 +74,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
           <h2 class="paper-title"></h2>
           <div class="paper-rule" aria-hidden="true"></div>
           <div class="paper-text"></div>
+          <div class="paper-secondary" hidden></div>
           <p class="paper-signature"></p>
         </article>
         <div class="message-actions">
@@ -313,8 +314,17 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .paper-title { color: #87345f; font-size: clamp(1.35rem, 6vw, 2rem); }
     .paper-rule { width: 4rem; height: 2px; margin: .8rem auto 1.1rem; background: #d98ab3; }
     .paper-text { font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.85; }
-    .paper-text p { margin: 0; }
+    .paper-text p,
+    .paper-secondary p { margin: 0; }
     .paper-text span { display: block; height: .55rem; }
+    .paper-secondary {
+      margin-top: clamp(2rem, 8vh, 4rem);
+      padding-top: clamp(1rem, 3vh, 1.5rem);
+      border-top: 1px solid rgba(163, 74, 119, .28);
+      font-size: clamp(.9rem, 3.4vw, 1.08rem);
+      line-height: 1.8;
+    }
+    .paper-secondary span { display: block; height: .5rem; }
     .paper-signature { margin-top: 1.2rem; color: #a13c70; font-size: 1.05rem; font-weight: 700; }
     .paper-flower { position: absolute; color: #d373a3; opacity: .65; font-size: 1.3rem; }
     .flower-left { top: 1rem; left: 1rem; }
@@ -363,6 +373,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
   const messageLabel = scene.querySelector(".paper-label");
   const messageTitle = scene.querySelector(".paper-title");
   const messageText = scene.querySelector(".paper-text");
+  const messageSecondary = scene.querySelector(".paper-secondary");
   const messageSignature = scene.querySelector(".paper-signature");
   const backButton = scene.querySelector(".message-back");
   const nextButton = scene.querySelector(".message-next");
@@ -417,19 +428,32 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     messageTitle.textContent = card.title;
     messageSignature.textContent = card.signature;
     messageText.replaceChildren();
+    messageSecondary.replaceChildren();
 
-    card.text.forEach((line, lineIndex) => {
-      if (line === "") {
-        messageText.appendChild(document.createElement("br"));
-      } else {
-        const paragraph = document.createElement("p");
-        paragraph.textContent = line;
-        messageText.appendChild(paragraph);
-      }
-      if (lineIndex < card.text.length - 1 && card.text[lineIndex + 1] === "") {
-        messageText.appendChild(document.createElement("span"));
-      }
-    });
+    const renderTextLines = (container, lines = []) => {
+      lines.forEach((line, lineIndex) => {
+        if (line === "") {
+          container.appendChild(document.createElement("br"));
+        } else {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = line;
+          container.appendChild(paragraph);
+        }
+        if (lineIndex < lines.length - 1 && lines[lineIndex + 1] === "") {
+          const spacer = document.createElement("span");
+          spacer.setAttribute("aria-hidden", "true");
+          container.appendChild(spacer);
+        }
+      });
+    };
+
+    renderTextLines(messageText, card.text);
+    if (Array.isArray(card.secondaryText) && card.secondaryText.length > 0) {
+      renderTextLines(messageSecondary, card.secondaryText);
+      messageSecondary.hidden = false;
+    } else {
+      messageSecondary.hidden = true;
+    }
 
     nextButton.hidden = index !== cards.length - 1;
     showView("message");
