@@ -2,101 +2,121 @@
   {
     "image": "images/img1.jpg",
     "caption": "allss",
-    "message": "happy birthday Assoumy chaan 💞🩷🫠"
+    "message": "happy birthday Assoumy chaan 💞🩷🫠",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img2.jpg",
     "caption": "AAღ",
-    "message": "في قلبي حب كبير عنوانه انتِ ورمزه عيناكِ وحرف Aღ∞ "
+    "message": "في قلبي حب كبير عنوانه انتِ ورمزه عيناكِ وحرف Aღ∞ ",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img3.jpg",
     "caption": "ASღ",
-    "message": " أحب التشابه العميق بيني وبينك لانه يعبر عن ارتباط مشاعرنا وقلوبنا رغم البعد بيننا 🫠❤️‍🩹🩷 "
+    "message": " أحب التشابه العميق بيني وبينك لانه يعبر عن ارتباط مشاعرنا وقلوبنا رغم البعد بيننا 🫠❤️‍🩹🩷 ",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img4.jpg",
     "caption": "💗🩵",
-    "message": "معكِ تتلوّن الأيام بلون أجمل، ويصبح للحب معنى يشبهنا."
+    "message": "معكِ تتلوّن الأيام بلون أجمل، ويصبح للحب معنى يشبهنا.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img5.jpg",
     "caption": "lidya❤️",
-    "message": "رح تبقي بعيوني طفلتي المدللة وبقلبي أميرة صغيرة مهما كبرتي 🫠💞"
+    "message": "رح تبقي بعيوني طفلتي المدللة وبقلبي أميرة صغيرة مهما كبرتي 🫠💞",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img6.jpg",
     "caption": "🐱💗",
-    "message": "ضحكتكِ من الأشياء القليلة التي تستطيع أن تغيّر مزاج يوم كامل."
+    "message": "ضحكتكِ من الأشياء القليلة التي تستطيع أن تغيّر مزاج يوم كامل.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img7.jpg",
     "caption": "❤️",
-    "message": "أنتِ الطمأنينة التي أعود إليها، والحنان الذي لا أملّ منه."
+    "message": "أنتِ الطمأنينة التي أعود إليها، والحنان الذي لا أملّ منه.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img8.jpg",
     "caption": "🙂💞",
-    "message": "في قربكِ تصبح اللحظة العادية حكاية أتمنى أن تطول."
+    "message": "في قربكِ تصبح اللحظة العادية حكاية أتمنى أن تطول.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img9.png",
     "caption": "🥰❤️",
-    "message": "أحبكِ لأن قلبكِ يترك في كل مكان حوله شيئاً من الدفء."
+    "message": "أحبكِ لأن قلبكِ يترك في كل مكان حوله شيئاً من الدفء.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img10.jpg",
     "caption": "🥰❤️",
-    "message": "مهما تغيّرت الأيام، ستبقين أجمل اختيار يسكن قلبي."
+    "message": "مهما تغيّرت الأيام، ستبقين أجمل اختيار يسكن قلبي.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img11.jpg",
     "caption": "❤️🐱 ",
-    "message": "يا حبيبتي، أتمنى أن تحمل لكِ كل أيامك القادمة فرحاً يليق بقلبكِ."
+    "message": "يا حبيبتي، أتمنى أن تحمل لكِ كل أيامك القادمة فرحاً يليق بقلبكِ.",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img12.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img13.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img14.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img15.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img16.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img17.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img18.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img19.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   },
   {
     "image": "images/img20.jpg",
     "caption": "",
-    "message": ""
+    "message": "",
+    "secondaryMessage": ""
   }
 ]

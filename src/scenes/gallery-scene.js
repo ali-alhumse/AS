@@ -42,6 +42,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         ...item,
         caption: typeof item.caption === 'string' ? item.caption : '',
         message: typeof item.message === 'string' ? item.message : (item.caption || ''),
+        secondaryMessage: typeof item.secondaryMessage === 'string' ? item.secondaryMessage : '',
       }));
     const scene = app.querySelector('.memory-orbit-scene');
 
@@ -266,6 +267,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
         .memory-card-back::before { content: '✦'; margin-bottom: .45rem; color: #b45c9a; font-size: 1.2rem; }
         .memory-card-message { max-height: 75%; overflow: auto; font-size: clamp(.8rem, 1.8vw, 1.08rem); line-height: 1.7; overflow-wrap: anywhere; }
+        .memory-card-secondary { max-width: 100%; margin-top: clamp(1.25rem, 8%, 3rem); padding-top: .7rem; border-top: 1px solid rgba(142, 75, 127, .3); color: #713d69; font-size: clamp(.72rem, 1.55vw, .98rem); line-height: 1.6; overflow-wrap: anywhere; }
         .memory-card-date { margin-top: .7rem; color: #8e4b7f; font-size: .72rem; }
         .memory-orbit-card.is-selected {
           z-index: 1000 !important;
@@ -447,11 +449,13 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
           </span>
           <span class="memory-card-face memory-card-back">
             <span class="memory-card-message"></span>
+            ${memory.secondaryMessage ? '<span class="memory-card-secondary"></span>' : ''}
             ${memory.date ? `<span class="memory-card-date"></span>` : ''}
           </span>
         </span>
       `;
       card.querySelector('.memory-card-message').textContent = memory.message || '💗';
+      if (memory.secondaryMessage) card.querySelector('.memory-card-secondary').textContent = memory.secondaryMessage;
       if (memory.date) card.querySelector('.memory-card-date').textContent = memory.date;
       const image = card.querySelector('img');
       const frontFace = card.querySelector('.memory-card-front');
