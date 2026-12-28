@@ -1,5 +1,6 @@
 import { STORAGE_KEY } from '../data/constants.js';
 import { SceneManager } from '../core/scene-manager.js';
+import { renderStartScene } from '../scenes/start-scene.js';
 import { renderBalloonScene } from '../scenes/balloon-scene.js';
 import { renderHeartScene } from '../scenes/heart-scene.js';
 import { renderCardsScene } from '../scenes/cards-scene.js';
@@ -14,6 +15,7 @@ window.addEventListener('birthday:finish', endProject);
 let exitCleanup = null;
 
 const sceneRenderers = [
+  renderStartScene,
   renderBalloonScene,
   renderHeartScene,
   renderCardsScene,
@@ -26,6 +28,7 @@ const sceneManager = new SceneManager({
   scenes: sceneRenderers.map((renderer) => (context) => renderer({
     ...context,
     nextSlide: () => sceneManager.next(),
+    onReady: () => sceneManager.next(),
     endProject,
   })),
 });
@@ -40,5 +43,5 @@ function endProject() {
   }});
 }
 
-// Test branch: open the experience directly without waiting for the countdown.
+// Show the countdown first; the existing experience starts when its timer reaches zero.
 sceneManager.start(0);
