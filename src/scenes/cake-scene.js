@@ -191,7 +191,7 @@ export function renderCakeScene({ app, nextSlide }) {
       <div class="cake-age" aria-label="عيد الميلاد الحادي والعشرون" hidden>21</div>
       <div class="cake-hearts" aria-hidden="true">
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
-        <span class="cake-heart">♥</span><span class="cake-heart">♥</span><span class="cake-heart">♥</span>
+        <span class="cake-heart">ღ</span><span class="cake-heart">𓆩𝘼𓆪</span><span class="cake-heart">♥</span>
         <span class="cake-heart">♥</span><span class="cake-heart">♥</span>
       </div>
       <div class="cake-fallback" id="cakeFallback" hidden>
@@ -278,7 +278,7 @@ export function renderCakeScene({ app, nextSlide }) {
     english.className = 'cake-hint-line cake-hint-line-en';
     english.lang = 'en';
     english.dir = 'ltr';
-    english.textContent = 'Happy Birthday, My Love 💗';
+    english.textContent = 'Happy Birthday My Love 💗';
     const arabic = document.createElement('span');
     arabic.className = 'cake-hint-line cake-hint-line-ar';
     arabic.lang = 'ar';
@@ -300,7 +300,7 @@ export function renderCakeScene({ app, nextSlide }) {
     nextButton.hidden = false;
     nextButton.style.display = 'flex';
     nextButton.style.pointerEvents = 'auto';
-    await revealMessage(nextButton, continueCopy, () => [document.createTextNode('هيا نكمل المفاجأة يا أسومتي ✨')]);
+    await revealMessage(nextButton, continueCopy, () => [document.createTextNode('تابعي المفاجأة أسومي ღ')]);
   }
 
   function createSmoke(candle) {
