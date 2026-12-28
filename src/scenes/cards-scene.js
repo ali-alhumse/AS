@@ -18,13 +18,18 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
   const sceneId = `cards-scene-${Date.now()}`;
 
   app.innerHTML = `
-    <section class="gift-scene" id="${sceneId}" aria-label="تجربة صندوق الهدية">
+    <section class="gift-scene" id="${sceneId}" data-view="gift" aria-label="تجربة صندوق الهدية">
       <div class="gift-backdrop" aria-hidden="true">
         <span class="backdrop-orb orb-one"></span>
         <span class="backdrop-orb orb-two"></span>
         <span class="backdrop-star star-one">✦</span>
         <span class="backdrop-star star-two">𓆩𝘼𓆪</span>
         <span class="backdrop-star star-three">✦</span>
+        <span class="backdrop-copy copy-one">ღ</span>
+        <span class="backdrop-copy copy-two">𓆩𝘼𓆪</span>
+        <span class="backdrop-copy copy-three">Asma</span>
+        <span class="backdrop-copy copy-four">my love</span>
+        <span class="backdrop-copy copy-five">lidya</span>
         <span class="backdrop-heart heart-one">♥</span>
         <span class="backdrop-heart heart-two">♥</span>
         <span class="backdrop-heart heart-three">♥</span>
@@ -146,6 +151,29 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     .star-one { top: 19%; left: 17%; }
     .star-two { top: 27%; right: 15%; animation-delay: 1s; }
     .star-three { bottom: 23%; left: 21%; animation-delay: 1.8s; }
+    .backdrop-copy {
+      position: absolute;
+      color: rgba(255, 220, 239, .76);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(.85rem, 3.5vw, 1.4rem);
+      line-height: 1;
+      text-shadow: 0 0 .9rem rgba(255, 105, 180, .32);
+      opacity: var(--copy-opacity, .3);
+      transform: rotate(var(--copy-tilt, 0deg));
+      animation: giftCopyFloat var(--copy-duration, 12s) ease-in-out var(--copy-delay, 0s) infinite alternate;
+      transition: opacity .55s ease, visibility .55s ease;
+    }
+    .copy-one { top: 16%; left: 8%; --copy-tilt: -12deg; --copy-opacity: .38; --copy-duration: 13s; }
+    .copy-two { top: 24%; right: 7%; --copy-tilt: 10deg; --copy-opacity: .32; --copy-duration: 15s; --copy-delay: -5s; }
+    .copy-three { top: 43%; left: 5%; font-style: italic; --copy-tilt: -8deg; --copy-opacity: .36; --copy-duration: 14s; --copy-delay: -7s; }
+    .copy-four { right: 5%; bottom: 29%; font-style: italic; --copy-tilt: 8deg; --copy-opacity: .31; --copy-duration: 16s; --copy-delay: -3s; }
+    .copy-five { left: 15%; bottom: 16%; font-style: italic; --copy-tilt: -9deg; --copy-opacity: .37; --copy-duration: 12s; --copy-delay: -6s; }
+    .gift-scene:not([data-view="gift"]) .backdrop-copy,
+    .gift-scene.gift-opening .backdrop-copy {
+      visibility: hidden;
+      opacity: 0;
+      animation-play-state: paused;
+    }
     .backdrop-heart {
       position: absolute;
       bottom: -1.5rem;
@@ -328,6 +356,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
     @keyframes paperEnter { from { opacity: 0; transform: translateY(1rem) rotate(-3deg) scale(.96); } to { opacity: 1; transform: translateY(0) rotate(-.6deg) scale(1); } }
     @keyframes giftPulse { from { transform: scale(.9); opacity: .35; } to { transform: scale(1.1); opacity: .65; } }
     @keyframes giftTwinkle { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes giftCopyFloat { from { translate: 0 0; } to { translate: 0 -.8rem; } }
     @keyframes giftHeartRise {
       0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-8deg) scale(.75); }
       14% { opacity: .48; }
