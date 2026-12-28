@@ -202,11 +202,11 @@ export function renderCakeScene({ app, nextSlide }) {
         <p>تعذر تشغيل العرض ثلاثي الأبعاد، لذلك أظهرنا نسخة احتياطية لطيفة من الكيكة.</p>
       </div>
       <p class="cake-hint" id="cakeHint" aria-live="polite">
-        <span class="cake-message-copy" id="cakeHintCopy">أسومتي، أطفئي الشموع وتمنّي أمنية 💗</span>
+        <span class="cake-message-copy" id="cakeHintCopy">أسووومي أطفئي الشموع 💗</span>
         <span class="cake-message-shine" aria-hidden="true"></span>
       </p>
       <button class="secondary-btn cake-continue" id="nextFromCake" type="button" aria-label="المتابعة بعد إطفاء الشموع" hidden>
-        <span class="cake-message-copy" id="cakeContinueCopy">تابعي المفاجأة يا أسومتي ✨</span>
+        <span class="cake-message-copy" id="cakeContinueCopy"> تابعي المفاجأة أسومي ღ</span>
         <span class="cake-message-shine" aria-hidden="true"></span>
       </button>
     </div>
