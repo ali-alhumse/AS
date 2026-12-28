@@ -56,6 +56,16 @@ export function renderStartScene({ app, onReady }) {
   app.innerHTML = `
     <section class="start-slide" aria-labelledby="startTitle">
       <div class="start-bg"></div>
+      <div class="start-hearts" aria-hidden="true">
+        <span class="start-heart start-heart-one">♡</span>
+        <span class="start-heart start-heart-two">♥</span>
+        <span class="start-heart start-heart-three">ღ</span>
+        <span class="start-heart start-heart-four">❥</span>
+        <span class="start-heart start-heart-five">❣</span>
+        <span class="start-heart start-heart-six">♡</span>
+        <span class="start-heart start-heart-seven">♥</span>
+        <span class="start-heart start-heart-eight">ღ</span>
+      </div>
       <div class="start-card">
         <p class="start-kicker">A little celebration is waiting</p>
         <h1 class="start-title" id="startTitle">Birthday Surprise</h1>
@@ -65,7 +75,7 @@ export function renderStartScene({ app, onReady }) {
           <div class="countdown-label">
             يوماً متبقياً
           </div>
-          <div id="clockBox" class="countdown-clock" aria-label="الوقت المتبقي">
+          <div id="clockBox" class="countdown-clock" dir="ltr" aria-label="الوقت المتبقي">
             <span id="ckH">00</span>
             <span class="countdown-separator" aria-hidden="true">:</span>
             <span id="ckM">00</span>
