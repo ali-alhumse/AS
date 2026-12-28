@@ -23,7 +23,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
         <span class="backdrop-orb orb-one"></span>
         <span class="backdrop-orb orb-two"></span>
         <span class="backdrop-star star-one">✦</span>
-        <span class="backdrop-star star-two">✧</span>
+        <span class="backdrop-star star-two">𓆩𝘼𓆪</span>
         <span class="backdrop-star star-three">✦</span>
         <span class="backdrop-heart heart-one">♥</span>
         <span class="backdrop-heart heart-two">♥</span>
@@ -58,7 +58,6 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       </div>
 
       <div class="envelope-view" data-view="envelopes" hidden>
-        <p class="gift-kicker">اختاري ظرفاً</p>
         <h2>كل ظرف فيه الك رسالة من قلبي يا حبيبة قلبي 🫠🩷 </h2>
         <p class="envelope-hint">افتحي الرسالة الاولى، ثم عودي لاختيار الرسالة الأخرى</p>
         <div class="envelope-list" role="list"></div>
@@ -68,7 +67,7 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       <div class="message-view" data-view="message" hidden>
         <article class="message-paper" aria-live="polite">
           <div class="paper-flower flower-left" aria-hidden="true">✦</div>
-          <div class="paper-flower flower-right" aria-hidden="true">✧</div>
+          <div class="paper-flower flower-right" aria-hidden="true">ღ</div>
           <p class="paper-label"></p>
           <h2 class="paper-title"></h2>
           <div class="paper-rule" aria-hidden="true"></div>
