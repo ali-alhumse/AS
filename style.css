@@ -119,6 +119,43 @@ button:focus-visible {
   animation: startGlow 8s ease-in-out infinite alternate;
 }
 
+.start-hearts {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.start-heart {
+  position: absolute;
+  bottom: -2rem;
+  left: var(--heart-left);
+  color: rgba(255, 166, 211, 0.74);
+  font-size: var(--heart-size);
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 1rem rgba(255, 105, 180, 0.28);
+  animation: startHeartRise var(--heart-duration) linear var(--heart-delay) infinite;
+  will-change: transform, opacity;
+}
+
+.start-heart-one { --heart-left: 6%; --heart-size: 1rem; --heart-duration: 25s; --heart-delay: -9s; --heart-drift: 1rem; --heart-opacity: 0.24; }
+.start-heart-two { --heart-left: 18%; --heart-size: 1.35rem; --heart-duration: 31s; --heart-delay: -17s; --heart-drift: -0.8rem; --heart-opacity: 0.2; }
+.start-heart-three { --heart-left: 31%; --heart-size: 0.9rem; --heart-duration: 27s; --heart-delay: -12s; --heart-drift: 1.25rem; --heart-opacity: 0.22; }
+.start-heart-four { --heart-left: 44%; --heart-size: 1.5rem; --heart-duration: 34s; --heart-delay: -23s; --heart-drift: -1rem; --heart-opacity: 0.18; }
+.start-heart-five { --heart-left: 58%; --heart-size: 0.8rem; --heart-duration: 23s; --heart-delay: -7s; --heart-drift: 0.9rem; --heart-opacity: 0.25; }
+.start-heart-six { --heart-left: 72%; --heart-size: 1.2rem; --heart-duration: 30s; --heart-delay: -19s; --heart-drift: -1.1rem; --heart-opacity: 0.21; }
+.start-heart-seven { --heart-left: 85%; --heart-size: 1.55rem; --heart-duration: 33s; --heart-delay: -14s; --heart-drift: 1rem; --heart-opacity: 0.19; }
+.start-heart-eight { --heart-left: 96%; --heart-size: 0.95rem; --heart-duration: 26s; --heart-delay: -20s; --heart-drift: -0.7rem; --heart-opacity: 0.23; }
+
+@keyframes startHeartRise {
+  0% { transform: translate3d(0, 0, 0) rotate(-8deg) scale(0.82); opacity: 0; }
+  14% { opacity: var(--heart-opacity, 0.22); }
+  78% { opacity: var(--heart-opacity, 0.22); }
+  100% { transform: translate3d(var(--heart-drift, 1rem), -110dvh, 0) rotate(12deg) scale(1.08); opacity: 0; }
+}
+
 .start-bg::before,
 .start-bg::after {
   content: '';
@@ -138,6 +175,8 @@ button:focus-visible {
 }
 
 .start-card {
+  position: relative;
+  z-index: 1;
   width: min(100%, 34rem);
   max-height: 100%;
   padding: clamp(1rem, 5vw, 2rem);
@@ -192,6 +231,7 @@ button:focus-visible {
 
 .countdown-clock {
   display: flex;
+  direction: ltr;
   gap: 0.4rem;
   justify-content: center;
   align-items: center;
@@ -791,6 +831,10 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .start-hearts {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
