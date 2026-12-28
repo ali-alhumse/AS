@@ -80,9 +80,9 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
   const resize = () => {
     width = Math.max(1, viewport.clientWidth);
     height = Math.max(1, viewport.clientHeight);
-    centerX = width / 2;
-    centerY = height * (width < 480 ? 0.43 : 0.44);
-    heartSize = Math.min(width, height) * (width < 480 ? 0.78 : 0.72);
+    centerX = width * 0.77;
+    centerY = height * 0.52;
+    heartSize = Math.min(height * 0.42, width * 0.22);
     if (!revealComplete) {
       particles.forEach((particle) => {
         particle.x = centerX;
@@ -233,9 +233,48 @@ export function renderCakeScene({ app, nextSlide }) {
   let celebrationCleanup = null;
   let candles = [];
   let hitTargets = [];
+  let cakeTransitionElapsed = 0;
+  let cakeTargetX = 0;
   let lastTime = 0;
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+
+  function handleOrientationChange() {
+    if (!window.matchMedia('(orientation: portrait)').matches) {
+      viewport.classList.remove('cake-landscape-fallback');
+    }
+  }
+
+  function requestLandscape() {
+    if (!window.matchMedia('(orientation: portrait)').matches) return;
+
+    viewport.classList.add('cake-landscape-fallback');
+    window.addEventListener('orientationchange', handleOrientationChange);
+    window.addEventListener('resize', handleOrientationChange);
+
+    if (typeof screen.orientation?.lock !== 'function') return;
+
+    (async () => {
+      try {
+        if (window.matchMedia('(pointer: coarse)').matches && viewport.requestFullscreen) {
+          await viewport.requestFullscreen();
+        }
+        await screen.orientation.lock('landscape');
+      } catch {
+        // Keep the CSS landscape fallback when browser policy blocks orientation lock.
+      }
+    })();
+  }
+
+  function updateCakeTarget() {
+    if (!camera) return;
+    const halfViewWidth = camera.position.z
+      * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      * camera.aspect;
+    cakeTargetX = (0.23 - 0.5) * 2 * halfViewWidth;
+  }
+
+  requestLandscape();
 
   function showFallback(error) {
     if (disposed) return;
@@ -290,6 +329,10 @@ export function renderCakeScene({ app, nextSlide }) {
   async function setMessageVisible() {
     if (celebrationStarted) return;
     celebrationStarted = true;
+    viewport.classList.add('cake-celebration-active');
+    cakeTransitionElapsed = 0;
+    updateCakeTarget();
+    if (prefersReducedMotion && cakeStage) cakeStage.position.x = cakeTargetX;
     hint.classList.add('cake-hint-celebration');
     canvas.style.pointerEvents = 'none';
     celebrationCleanup = mountCakeCelebration(viewport, prefersReducedMotion);
@@ -351,8 +394,13 @@ export function renderCakeScene({ app, nextSlide }) {
   function pointerDown(event) {
     if (!renderer || !loaded || !hitTargets.length) return;
     const rect = canvas.getBoundingClientRect();
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    const usesRotatedFallback = viewport.classList.contains('cake-landscape-fallback');
+    const localX = usesRotatedFallback ? event.clientY - rect.top : event.clientX - rect.left;
+    const localY = usesRotatedFallback ? rect.width - (event.clientX - rect.left) : event.clientY - rect.top;
+    const localWidth = usesRotatedFallback ? viewport.clientWidth : rect.width;
+    const localHeight = usesRotatedFallback ? viewport.clientHeight : rect.height;
+    pointer.x = (localX / localWidth) * 2 - 1;
+    pointer.y = -(localY / localHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(hitTargets, false);
     const raycastCandle = hits.find(({ object }) => object.userData.candle?.lit)?.object.userData.candle;
@@ -360,8 +408,12 @@ export function renderCakeScene({ app, nextSlide }) {
       .filter((candle) => candle.lit)
       .map((candle) => {
         const point = candle.hitArea.getWorldPosition(new THREE.Vector3()).project(camera);
-        const screenX = rect.left + ((point.x + 1) / 2) * rect.width;
-        const screenY = rect.top + ((1 - point.y) / 2) * rect.height;
+        const screenX = usesRotatedFallback
+          ? rect.left + ((point.y + 1) / 2) * viewport.clientHeight
+          : rect.left + ((point.x + 1) / 2) * rect.width;
+        const screenY = usesRotatedFallback
+          ? rect.top + ((point.x + 1) / 2) * viewport.clientWidth
+          : rect.top + ((1 - point.y) / 2) * rect.height;
         return { candle, distance: Math.hypot(event.clientX - screenX, event.clientY - screenY) };
       })
       .sort((a, b) => a.distance - b.distance)[0];
@@ -377,10 +429,14 @@ export function renderCakeScene({ app, nextSlide }) {
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     camera.aspect = width / height;
     camera.position.x = 0;
-    camera.position.z = camera.aspect < 0.8 ? 8.5 : 6.2;
+    camera.position.z = 8.5;
     camera.position.y = camera.aspect < 0.8 ? 1.8 : 1.45;
     camera.lookAt(0, -0.18, 0);
     camera.updateProjectionMatrix();
+    updateCakeTarget();
+    if (celebrationStarted && (prefersReducedMotion || cakeTransitionElapsed >= 1100) && cakeStage) {
+      cakeStage.position.x = cakeTargetX;
+    }
   }
 
   function buildCandle(index, surfaceY, x, z) {
@@ -527,6 +583,18 @@ export function renderCakeScene({ app, nextSlide }) {
     if (!prefersReducedMotion && cakeStage) {
       cakeStage.rotation.y = -0.1 + Math.sin(seconds * 0.22) * 0.045;
     }
+    if (celebrationStarted && cakeStage) {
+      if (!prefersReducedMotion && cakeTransitionElapsed < 1100) {
+        cakeTransitionElapsed = Math.min(1100, cakeTransitionElapsed + delta);
+        const progress = cakeTransitionElapsed / 1100;
+        const eased = progress < 0.5
+          ? 4 * progress ** 3
+          : 1 - ((-2 * progress + 2) ** 3) / 2;
+        cakeStage.position.x = cakeTargetX * eased;
+      } else {
+        cakeStage.position.x = cakeTargetX;
+      }
+    }
     candles.forEach((candle, index) => {
       if (candle.lit) {
         const flicker = Math.sin(seconds * 12.5 + index * 2.1);
@@ -578,6 +646,7 @@ export function renderCakeScene({ app, nextSlide }) {
     scene = new THREE.Scene();
     scene.background = null;
     cakeStage = new THREE.Group();
+    cakeStage.position.y = 0.68;
     cakeStage.rotation.x = -0.025;
     scene.add(cakeStage);
     camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -620,6 +689,8 @@ export function renderCakeScene({ app, nextSlide }) {
     if (animationId !== null) cancelAnimationFrame(animationId);
     canvas.removeEventListener('pointerdown', pointerDown);
     window.removeEventListener('resize', resize);
+    window.removeEventListener('resize', handleOrientationChange);
+    window.removeEventListener('orientationchange', handleOrientationChange);
     document.removeEventListener('visibilitychange', handleVisibility);
     nextButton.removeEventListener('click', handleNext);
     scene?.traverse((object) => {
@@ -630,6 +701,11 @@ export function renderCakeScene({ app, nextSlide }) {
       }
     });
     renderer?.dispose();
+    try { screen.orientation?.unlock?.(); } catch { /* Orientation lock may be unavailable. */ }
+    if (document.fullscreenElement === viewport) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    viewport.classList.remove('cake-landscape-fallback', 'cake-celebration-active');
     celebrationCleanup?.();
     celebrationCleanup = null;
     renderer = null;
