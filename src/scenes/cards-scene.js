@@ -36,7 +36,6 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       </div>
 
       <div class="gift-intro" data-view="gift">
-        <p class="gift-kicker">هدية صغيرة من قلبي</p>
         <h1>عندي إلك هدية صغيرة<br><span>يا أجمل هدايا حياتي 💗</span></h1>
         <p class="gift-hint">اضغطي على الصندوق لفتح الهدية</p>
 
@@ -59,11 +58,11 @@ export async function renderCardsScene({ app, nextSlide, isCurrent = () => true 
       </div>
 
       <div class="envelope-view" data-view="envelopes" hidden>
-        <p class="gift-kicker">اختاري ظرفًا</p>
-        <h2>كل ظرف يحمل رسالة من قلبي</h2>
-        <p class="envelope-hint">افتحي كل رسالة على حدة، ثم عودي لاختيار الرسالة الأخرى</p>
+        <p class="gift-kicker">اختاري ظرفاً</p>
+        <h2>كل ظرف فيه الك رسالة من قلبي يا حبيبة قلبي 🫠🩷 </h2>
+        <p class="envelope-hint">افتحي الرسالة الاولى، ثم عودي لاختيار الرسالة الأخرى</p>
         <div class="envelope-list" role="list"></div>
-        <button class="envelope-next" type="button">المشهد التالي</button>
+        <button class="envelope-next" type="button"> التالي</button>
       </div>
 
       <div class="message-view" data-view="message" hidden>
