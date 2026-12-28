@@ -13,6 +13,7 @@ const app = document.getElementById('app');
 installRoundRectPolyfill();
 window.addEventListener('birthday:finish', endProject);
 let exitCleanup = null;
+const START_SCREEN_ENABLED = false; // Temporarily bypass the countdown; set to true to restore it.
 
 const sceneRenderers = [
   renderStartScene,
@@ -43,5 +44,5 @@ function endProject() {
   }});
 }
 
-// Show the countdown first; the existing experience starts when its timer reaches zero.
-sceneManager.start(0);
+// When enabled, show the countdown first; otherwise temporarily start with balloons.
+sceneManager.start(START_SCREEN_ENABLED ? 0 : 1);
