@@ -82,7 +82,10 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
     height = Math.max(1, viewport.clientHeight);
     centerX = width * 0.77;
     centerY = height * 0.52;
-    heartSize = Math.min(height * 0.42, width * 0.22);
+    const isCompactLandscape = viewport.classList.contains('cake-compact-landscape');
+    heartSize = isCompactLandscape
+      ? Math.min(height * 0.58, width * 0.3)
+      : Math.min(height * 0.42, width * 0.22);
     if (!revealComplete) {
       particles.forEach((particle) => {
         particle.x = centerX;
@@ -425,6 +428,14 @@ export function renderCakeScene({ app, nextSlide }) {
     if (!renderer || !camera) return;
     const width = Math.max(1, viewport.clientWidth);
     const height = Math.max(1, viewport.clientHeight);
+    const compactLandscape = width > height && width <= 1100 && height <= 560;
+    viewport.classList.toggle('cake-compact-landscape', compactLandscape);
+    if (compactLandscape) {
+      viewport.style.setProperty('--cake-compact-copy-size', `${Math.min(21.6, Math.max(16, width * 0.026))}px`);
+    } else {
+      viewport.style.removeProperty('--cake-compact-copy-size');
+    }
+    if (loaded && cakeStage) cakeStage.scale.setScalar(compactLandscape ? 1.18 : 0.94);
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     camera.aspect = width / height;
@@ -568,7 +579,7 @@ export function renderCakeScene({ app, nextSlide }) {
       const z = surfaceCenterZ + zRatio * cakeTopSize.z * modelScale * 0.5;
       buildCandle(index, surfaceY, x, z);
     });
-    cakeStage.scale.setScalar(0.94);
+    cakeStage.scale.setScalar(viewport.classList.contains('cake-compact-landscape') ? 1.18 : 0.94);
     loaded = true;
     age.hidden = false;
     resize();
