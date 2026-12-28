@@ -3,7 +3,15 @@ export function renderHeartScene({ app, nextSlide }) {
 
     app.innerHTML = `
         <div class="scene-viewport heart-viewport" style="background: linear-gradient(to bottom, #1a0a1f, #0a0515);">
-            <canvas id="heartCanvas"></canvas>
+            <div class="heart-scene-ornaments" aria-hidden="true">
+                <span class="heart-ornament ornament-heart ornament-one">ღ</span>
+                <span class="heart-ornament ornament-symbol ornament-two">𓆩𝘼𓆪</span>
+                <span class="heart-ornament ornament-name ornament-three">Asma</span>
+                <span class="heart-ornament ornament-name ornament-four">my love</span>
+                <span class="heart-ornament ornament-name ornament-five">lidya</span>
+            </div>
+            <canvas class="heart-canvas" id="heartCanvas"></canvas>
+            <p class="heart-instruction" dir="rtl">اضغطي على الشاشة بشكل مستمر ღ</p>
             <button class="secondary-btn" id="nextFromHeart" type="button" aria-label="المتابعة إلى المشهد التالي"
                 style="
                 position:absolute;

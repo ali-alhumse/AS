@@ -273,6 +273,67 @@ button:focus-visible {
   height: 100%;
 }
 
+.heart-viewport {
+  isolation: isolate;
+}
+
+.heart-viewport .heart-canvas {
+  z-index: 1;
+}
+
+.heart-scene-ornaments {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.heart-ornament {
+  position: absolute;
+  color: rgba(255, 215, 238, 0.72);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(0.85rem, 3.4vw, 1.45rem);
+  line-height: 1;
+  text-shadow: 0 0 1.1rem rgba(255, 105, 180, 0.2);
+  opacity: var(--ornament-opacity, 0.3);
+  animation: heartOrnamentFloat var(--ornament-duration, 9s) ease-in-out var(--ornament-delay, 0s) infinite alternate;
+}
+
+.ornament-heart { font-size: clamp(1.05rem, 4vw, 1.8rem); }
+.ornament-name { font-style: italic; letter-spacing: 0.04em; }
+.ornament-one { top: 28%; left: 10%; --ornament-tilt: -12deg; --ornament-opacity: 0.36; --ornament-duration: 11s; }
+.ornament-two { top: 35%; right: 8%; --ornament-tilt: 9deg; --ornament-opacity: 0.3; --ornament-duration: 13s; --ornament-delay: -4s; }
+.ornament-three { bottom: 29%; left: 7%; --ornament-tilt: -7deg; --ornament-opacity: 0.33; --ornament-duration: 12s; --ornament-delay: -6s; }
+.ornament-four { bottom: 24%; right: 7%; --ornament-tilt: 8deg; --ornament-opacity: 0.29; --ornament-duration: 14s; --ornament-delay: -3s; }
+.ornament-five { top: 62%; right: 13%; --ornament-tilt: -10deg; --ornament-opacity: 0.35; --ornament-duration: 10s; --ornament-delay: -7s; }
+
+.heart-instruction {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--safe-top) + clamp(1.25rem, 5vh, 3rem));
+  left: 50%;
+  width: min(92%, 32rem);
+  transform: translateX(-50%);
+  padding: 0.7rem 1.1rem;
+  border: 1px solid rgba(255, 182, 213, 0.22);
+  border-radius: 999px;
+  background: rgba(52, 20, 68, 0.52);
+  box-shadow: 0 0.5rem 1.5rem rgba(7, 0, 16, 0.2);
+  color: #fff4fc;
+  text-align: center;
+  font-size: clamp(0.82rem, 3.5vw, 1rem);
+  line-height: 1.4;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+@keyframes heartOrnamentFloat {
+  from { transform: translate3d(0, 0, 0) rotate(var(--ornament-tilt, 0deg)); }
+  to { transform: translate3d(0, -0.85rem, 0) rotate(calc(var(--ornament-tilt, 0deg) + 2deg)); }
+}
+
 .cake-viewport {
   isolation: isolate;
   background:
