@@ -2,7 +2,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
   app.innerHTML = `
     <div class="memory-orbit-scene" aria-labelledby="memoryOrbitTitle">
       <div class="memory-orbit-header">
-        <p class="memory-orbit-eyebrow">ابدئي من أول محطة واضغطي على أي ذكرى لتكتشفي رسالتها</p>
+        <p class="memory-orbit-eyebrow"> اضغطي على أي ذكرى لتكتشفي رسالتها</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
         <p class="memory-orbit-instruction" aria-live="polite"></p>
       </div>
@@ -49,7 +49,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
     if (!memories.length) {
       scene.innerHTML = `
         <div class="memory-orbit-error" role="alert">
-          <h1>لا توجد ذكريات لعرضها</h1>
+          <h1>لا توجد صور لعرضها</h1>
           <button class="orbit-action orbit-action-primary" type="button">إنهاء العرض</button>
         </div>
       `;
@@ -358,7 +358,7 @@ export async function renderGalleryScene({ app, nextSlide, endProject, isCurrent
         }
       </style>
       <div class="memory-orbit-header">
-        <p class="memory-orbit-eyebrow">ابدئي من أول محطة واضغطي على أي ذكرى لتكتشفي رسالتها</p>
+        <p class="memory-orbit-eyebrow">اضغطي على أي ذكرى لتكتشفي رسالتها</p>
         <h1 id="memoryOrbitTitle">معرض الصور</h1>
         <p class="memory-orbit-instruction" aria-live="polite"></p>
       </div>
