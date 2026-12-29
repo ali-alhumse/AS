@@ -1,10 +1,10 @@
-const CACHE_NAME = 'allss-v2';
+const CACHE_NAME = 'allss-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './style.css?v=60',
-  './src/app/main.js?v=60',
+  './style.css?v=61',
+  './src/app/main.js?v=61',
   './assets/pwa/splash.jpg',
   './assets/pwa/share-image.jpg',
   './icons/icon-192.png',
