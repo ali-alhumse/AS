@@ -465,13 +465,13 @@ button:focus-visible {
 }
 
 .cake-viewport.cake-compact-landscape .cake-age {
-  top: 54% !important;
-  font-size: clamp(1.35rem, 6vh, 2.25rem);
+  top: 62% !important;
+  font-size: clamp(1.15rem, 5.2vh, 1.9rem);
 }
 
 .cake-viewport.cake-compact-landscape.cake-celebration-active .cake-age {
   left: 23%;
-  top: 54% !important;
+  top: 62% !important;
 }
 
 .cake-age[hidden] {
