@@ -46,3 +46,17 @@ function endProject() {
 
 // When enabled, show the countdown first; otherwise temporarily start with balloons.
 sceneManager.start(START_SCREEN_ENABLED ? 0 : 1);
+
+const appLoader = document.getElementById('app-loader');
+requestAnimationFrame(() => {
+  appLoader?.classList.add('is-hidden');
+  setTimeout(() => appLoader?.remove(), 500);
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      // PWA install still works from the manifest when SW registration is unavailable.
+    });
+  });
+}
