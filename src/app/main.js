@@ -60,3 +60,77 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+// --- Install prompt popup (Android/Chrome via beforeinstallprompt, iOS via manual instructions) ---
+const INSTALL_DISMISSED_KEY = 'allss-install-dismissed';
+const installPrompt = document.getElementById('installPrompt');
+const installPromptText = document.getElementById('installPromptText');
+const installConfirm = document.getElementById('installPromptConfirm');
+const installDismiss = document.getElementById('installPromptDismiss');
+let deferredInstallPrompt = null;
+let installPromptShown = false;
+
+function isStandaloneDisplay() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+}
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/i.test(window.navigator.userAgent)
+    || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+}
+
+function hideInstallPrompt() {
+  if (installPrompt) installPrompt.hidden = true;
+}
+
+function showInstallPrompt() {
+  if (!installPrompt || installPromptShown || isStandaloneDisplay()) return;
+  try {
+    if (localStorage.getItem(INSTALL_DISMISSED_KEY)) return;
+  } catch { /* storage unavailable: still show once per session */ }
+  installPromptShown = true;
+  installPrompt.hidden = false;
+  installConfirm?.focus({ preventScroll: true });
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  hideInstallPrompt();
+  try { localStorage.setItem(INSTALL_DISMISSED_KEY, 'installed'); } catch { /* ignore */ }
+});
+
+function maybeShowInstallPromptAfterInteraction() {
+  if (installPromptShown || isStandaloneDisplay()) return;
+  if (deferredInstallPrompt) {
+    showInstallPrompt();
+  } else if (isIosDevice()) {
+    if (installPromptText) {
+      installPromptText.textContent = 'في سفاري: اضغطي زر المشاركة ثم اختاري «إضافة إلى الشاشة الرئيسية» لتثبيت تطبيق ALLSS.';
+    }
+    if (installConfirm) installConfirm.textContent = 'فهمت، سأضيفه يدوياً';
+    showInstallPrompt();
+  }
+}
+
+window.addEventListener('pointerdown', maybeShowInstallPromptAfterInteraction, { once: true });
+
+installConfirm?.addEventListener('click', async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => null);
+    deferredInstallPrompt = null;
+  }
+  hideInstallPrompt();
+  try { localStorage.setItem(INSTALL_DISMISSED_KEY, 'done'); } catch { /* ignore */ }
+});
+
+installDismiss?.addEventListener('click', () => {
+  hideInstallPrompt();
+  try { localStorage.setItem(INSTALL_DISMISSED_KEY, 'dismissed'); } catch { /* ignore */ }
+});

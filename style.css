@@ -891,3 +891,72 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.install-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(7, 5, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.install-prompt[hidden] {
+  display: none;
+}
+
+.install-prompt-card {
+  width: min(100%, 22rem);
+  padding: 1.75rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+  border: 1px solid rgba(255, 182, 213, 0.3);
+  border-radius: 1.75rem;
+  background: linear-gradient(160deg, #2a1238, #160a26);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.55), inset 0 1px rgba(255,255,255,0.08);
+  animation: installPromptIn 0.35s ease-out both;
+}
+
+.install-prompt-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.1rem;
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
+}
+
+.install-prompt-card h2 {
+  font-size: clamp(1.15rem, 5vw, 1.4rem);
+  line-height: 1.5;
+}
+
+.install-prompt-text {
+  color: rgba(255, 244, 252, 0.85);
+  font-size: clamp(0.85rem, 3.5vw, 0.95rem);
+  line-height: 1.7;
+}
+
+.install-prompt-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.install-prompt-actions .primary-btn,
+.install-prompt-actions .secondary-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@keyframes installPromptIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
