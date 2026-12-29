@@ -4,7 +4,7 @@ import { renderStartScene } from '../scenes/start-scene.js';
 import { renderBalloonScene } from '../scenes/balloon-scene.js';
 import { renderHeartScene } from '../scenes/heart-scene.js';
 import { renderCardsScene } from '../scenes/cards-scene.js';
-import { renderCakeScene } from '../scenes/cake-scene.js';
+import { renderCakeScene } from '../scenes/cake-scene.js?v=57';
 import { renderGalleryScene } from '../scenes/gallery-scene.js';
 import { renderExitScene } from '../scenes/exit-scene.js';
 import { installRoundRectPolyfill } from '../utils/canvas.js';

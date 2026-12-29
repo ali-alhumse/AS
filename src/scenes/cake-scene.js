@@ -264,7 +264,39 @@ export function renderCakeScene({ app, nextSlide }) {
     cakeTargetX = (0.23 - 0.5) * 2 * halfViewWidth;
   }
 
-  // Portrait stays exactly as the original experience: never force landscape rotation/lock.
+  // On cake entry in portrait, force landscape (lock when allowed, CSS rotation fallback otherwise).
+
+  function handleOrientationChange() {
+    if (!window.matchMedia('(orientation: portrait)').matches) {
+      viewport.classList.remove('cake-landscape-fallback');
+    }
+  }
+
+  function requestLandscape() {
+    if (!window.matchMedia('(orientation: portrait)').matches) return;
+
+    viewport.classList.add('cake-landscape-fallback');
+    window.addEventListener('orientationchange', handleOrientationChange);
+    window.addEventListener('resize', handleOrientationChange);
+
+    if (typeof screen.orientation?.lock !== 'function') return;
+
+    (async () => {
+      try {
+        if (window.matchMedia('(pointer: coarse)').matches && viewport.requestFullscreen) {
+          await viewport.requestFullscreen();
+        }
+        await screen.orientation.lock('landscape');
+      } catch {
+        // Lock blocked: exit fullscreen so UA fullscreen rules don't cancel the CSS rotation fallback.
+        if (document.fullscreenElement === viewport) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+    })();
+  }
+
+  requestLandscape();
 
   function showFallback(error) {
     if (disposed) return;
@@ -689,6 +721,8 @@ export function renderCakeScene({ app, nextSlide }) {
     if (animationId !== null) cancelAnimationFrame(animationId);
     canvas.removeEventListener('pointerdown', pointerDown);
     window.removeEventListener('resize', resize);
+    window.removeEventListener('resize', handleOrientationChange);
+    window.removeEventListener('orientationchange', handleOrientationChange);
     document.removeEventListener('visibilitychange', handleVisibility);
     nextButton.removeEventListener('click', handleNext);
     scene?.traverse((object) => {
@@ -699,6 +733,10 @@ export function renderCakeScene({ app, nextSlide }) {
       }
     });
     renderer?.dispose();
+    try { screen.orientation?.unlock?.(); } catch { /* Orientation lock may be unavailable. */ }
+    if (document.fullscreenElement === viewport) {
+      document.exitFullscreen?.().catch(() => {});
+    }
     viewport.classList.remove('cake-landscape-fallback', 'cake-celebration-active');
     celebrationCleanup?.();
     celebrationCleanup = null;

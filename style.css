@@ -398,15 +398,6 @@ button:focus-visible {
   z-index: 1000;
 }
 
-@media (orientation: portrait) {
-  .cake-viewport.cake-landscape-fallback {
-    position: static;
-    width: auto;
-    height: auto;
-    transform: none;
-  }
-}
-
 .cake-hearts {
   position: absolute;
   inset: 0;
