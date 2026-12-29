@@ -80,12 +80,16 @@ function mountCakeCelebration(viewport, prefersReducedMotion) {
   const resize = () => {
     width = Math.max(1, viewport.clientWidth);
     height = Math.max(1, viewport.clientHeight);
-    centerX = width * 0.77;
-    centerY = height * 0.52;
     const isCompactLandscape = viewport.classList.contains('cake-compact-landscape');
-    heartSize = isCompactLandscape
-      ? Math.min(height * 0.68, width * 0.32)
-      : Math.min(height * 0.42, width * 0.22);
+    if (isCompactLandscape) {
+      centerX = width * 0.77;
+      centerY = height * 0.52;
+      heartSize = Math.min(height * 0.68, width * 0.32);
+    } else {
+      centerX = width / 2;
+      centerY = height * (width < 480 ? 0.43 : 0.44);
+      heartSize = Math.min(width, height) * (width < 480 ? 0.78 : 0.72);
+    }
     if (!revealComplete) {
       particles.forEach((particle) => {
         particle.x = centerX;
@@ -242,42 +246,25 @@ export function renderCakeScene({ app, nextSlide }) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
-  function handleOrientationChange() {
-    if (!window.matchMedia('(orientation: portrait)').matches) {
-      viewport.classList.remove('cake-landscape-fallback');
-    }
-  }
-
-  function requestLandscape() {
-    if (!window.matchMedia('(orientation: portrait)').matches) return;
-
-    viewport.classList.add('cake-landscape-fallback');
-    window.addEventListener('orientationchange', handleOrientationChange);
-    window.addEventListener('resize', handleOrientationChange);
-
-    if (typeof screen.orientation?.lock !== 'function') return;
-
-    (async () => {
-      try {
-        if (window.matchMedia('(pointer: coarse)').matches && viewport.requestFullscreen) {
-          await viewport.requestFullscreen();
-        }
-        await screen.orientation.lock('landscape');
-      } catch {
-        // Keep the CSS landscape fallback when browser policy blocks orientation lock.
-      }
-    })();
+  function isCompactLandscapeViewport() {
+    const width = viewport.clientWidth || 1;
+    const height = viewport.clientHeight || 1;
+    return width > height && width <= 1100 && height <= 560;
   }
 
   function updateCakeTarget() {
     if (!camera) return;
+    if (!isCompactLandscapeViewport()) {
+      cakeTargetX = 0;
+      return;
+    }
     const halfViewWidth = camera.position.z
       * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       * camera.aspect;
     cakeTargetX = (0.23 - 0.5) * 2 * halfViewWidth;
   }
 
-  requestLandscape();
+  // Portrait stays exactly as the original experience: never force landscape rotation/lock.
 
   function showFallback(error) {
     if (disposed) return;
@@ -335,7 +322,7 @@ export function renderCakeScene({ app, nextSlide }) {
     viewport.classList.add('cake-celebration-active');
     cakeTransitionElapsed = 0;
     updateCakeTarget();
-    if (prefersReducedMotion && cakeStage) cakeStage.position.x = cakeTargetX;
+    if (cakeStage) cakeStage.position.x = isCompactLandscapeViewport() && prefersReducedMotion ? cakeTargetX : 0;
     hint.classList.add('cake-hint-celebration');
     canvas.style.pointerEvents = 'none';
     celebrationCleanup = mountCakeCelebration(viewport, prefersReducedMotion);
@@ -436,16 +423,18 @@ export function renderCakeScene({ app, nextSlide }) {
       viewport.style.removeProperty('--cake-compact-copy-size');
     }
     if (loaded && cakeStage) cakeStage.scale.setScalar(compactLandscape ? 1.35 : 0.94);
+    if (cakeStage) cakeStage.position.y = compactLandscape ? 0.68 : 0;
     renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     camera.aspect = width / height;
     camera.position.x = 0;
-    camera.position.z = 8.5;
+    camera.position.z = compactLandscape ? 8.5 : (camera.aspect < 0.8 ? 8.5 : 6.2);
     camera.position.y = camera.aspect < 0.8 ? 1.8 : 1.45;
     camera.lookAt(0, -0.18, 0);
     camera.updateProjectionMatrix();
     updateCakeTarget();
-    if (celebrationStarted && (prefersReducedMotion || cakeTransitionElapsed >= 1100) && cakeStage) {
+    if (cakeStage && !compactLandscape) cakeStage.position.x = 0;
+    else if (celebrationStarted && (prefersReducedMotion || cakeTransitionElapsed >= 1100) && cakeStage) {
       cakeStage.position.x = cakeTargetX;
     }
   }
@@ -594,7 +583,7 @@ export function renderCakeScene({ app, nextSlide }) {
     if (!prefersReducedMotion && cakeStage) {
       cakeStage.rotation.y = -0.1 + Math.sin(seconds * 0.22) * 0.045;
     }
-    if (celebrationStarted && cakeStage) {
+    if (celebrationStarted && cakeStage && viewport.classList.contains('cake-compact-landscape')) {
       if (!prefersReducedMotion && cakeTransitionElapsed < 1100) {
         cakeTransitionElapsed = Math.min(1100, cakeTransitionElapsed + delta);
         const progress = cakeTransitionElapsed / 1100;
@@ -657,7 +646,7 @@ export function renderCakeScene({ app, nextSlide }) {
     scene = new THREE.Scene();
     scene.background = null;
     cakeStage = new THREE.Group();
-    cakeStage.position.y = 0.68;
+    cakeStage.position.y = 0;
     cakeStage.rotation.x = -0.025;
     scene.add(cakeStage);
     camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -700,8 +689,6 @@ export function renderCakeScene({ app, nextSlide }) {
     if (animationId !== null) cancelAnimationFrame(animationId);
     canvas.removeEventListener('pointerdown', pointerDown);
     window.removeEventListener('resize', resize);
-    window.removeEventListener('resize', handleOrientationChange);
-    window.removeEventListener('orientationchange', handleOrientationChange);
     document.removeEventListener('visibilitychange', handleVisibility);
     nextButton.removeEventListener('click', handleNext);
     scene?.traverse((object) => {
@@ -712,10 +699,6 @@ export function renderCakeScene({ app, nextSlide }) {
       }
     });
     renderer?.dispose();
-    try { screen.orientation?.unlock?.(); } catch { /* Orientation lock may be unavailable. */ }
-    if (document.fullscreenElement === viewport) {
-      document.exitFullscreen?.().catch(() => {});
-    }
     viewport.classList.remove('cake-landscape-fallback', 'cake-celebration-active');
     celebrationCleanup?.();
     celebrationCleanup = null;

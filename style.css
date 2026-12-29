@@ -398,6 +398,15 @@ button:focus-visible {
   z-index: 1000;
 }
 
+@media (orientation: portrait) {
+  .cake-viewport.cake-landscape-fallback {
+    position: static;
+    width: auto;
+    height: auto;
+    transform: none;
+  }
+}
+
 .cake-hearts {
   position: absolute;
   inset: 0;
@@ -455,13 +464,6 @@ button:focus-visible {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 0.35rem rgba(255, 213, 99, 0.86)) drop-shadow(0 0.25rem 0.35rem rgba(93, 38, 5, 0.42));
-  transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cake-viewport.cake-celebration-active .cake-age {
-  left: 23%;
-  top: 79% !important;
-  font-size: clamp(1.8rem, 7vh, 3.2rem);
 }
 
 .cake-viewport.cake-compact-landscape .cake-age {
@@ -472,6 +474,7 @@ button:focus-visible {
 .cake-viewport.cake-compact-landscape.cake-celebration-active .cake-age {
   left: 23%;
   top: 64.5% !important;
+  transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cake-age[hidden] {
@@ -519,7 +522,7 @@ button:focus-visible {
   animation: cakeLovePulse 2.6s ease-in-out infinite;
 }
 
-.cake-celebration-active .cake-celebration-copy {
+.cake-viewport.cake-compact-landscape.cake-celebration-active .cake-celebration-copy {
   left: 77%;
   top: 52%;
   transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1);
