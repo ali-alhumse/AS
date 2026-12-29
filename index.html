@@ -30,7 +30,7 @@
   <meta name="twitter:description" content="Birthday Surprise" />
   <meta name="twitter:image" content="https://ali-alhumse.github.io/AS/assets/pwa/share-image.jpg" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="style.css?v=59" />
+  <link rel="stylesheet" href="style.css?v=60" />
   <style>
     #app-loader {
       position: fixed;
@@ -55,6 +55,17 @@
 <body>
   <div id="app-loader" aria-hidden="true"></div>
   <main id="app" aria-live="polite"></main>
-  <script type="module" src="src/app/main.js?v=59"></script>
+  <div class="install-prompt" id="installPrompt" hidden role="dialog" aria-modal="true" aria-labelledby="installPromptTitle">
+    <div class="install-prompt-card">
+      <img class="install-prompt-icon" src="icons/icon-192.png" alt="ALLSS" width="72" height="72" />
+      <h2 id="installPromptTitle">هل تريدين تثبيت الموقع كتطبيق؟</h2>
+      <p class="install-prompt-text" id="installPromptText">ثبّتي تطبيق ALLSS على شاشتك الرئيسية لفتحه مباشرة وبشكل أسرع في أي وقت.</p>
+      <div class="install-prompt-actions">
+        <button type="button" class="primary-btn install-prompt-confirm" id="installPromptConfirm">ثبّت التطبيق</button>
+        <button type="button" class="secondary-btn install-prompt-dismiss" id="installPromptDismiss">لاحقاً</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/app/main.js?v=60"></script>
 </body>
 </html>
